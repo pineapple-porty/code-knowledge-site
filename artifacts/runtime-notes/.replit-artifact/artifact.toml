@@ -1,0 +1,24 @@
+kind = "web"
+previewPath = "/"
+title = "Runtime Notes"
+description = "Development preview of the existing personal hobby wiki about Python and Lua internals, imported from its GitHub draft branch."
+version = "1.0.0"
+id = "artifacts/runtime-notes"
+router = "path"
+
+[[services]]
+name = "web"
+paths = ["/"]
+localPort = 20784
+
+[services.development]
+run = "pnpm --filter @workspace/runtime-notes run dev"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/runtime-notes", "run", "build"]
+serve = "static"
+publicDir = "artifacts/runtime-notes/out"
+
+[services.env]
+PORT = "20784"
+BASE_PATH = "/"

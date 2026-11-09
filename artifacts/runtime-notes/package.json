@@ -1,0 +1,24 @@
+{
+  "name": "@workspace/runtime-notes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/copy-runtimes.mjs && next dev --hostname 0.0.0.0 --port \"$PORT\"",
+    "build": "node scripts/copy-runtimes.mjs && next build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "pyodide": "0.28.2",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "wasmoon": "1.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "~5.9.3"
+  }
+}

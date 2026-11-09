@@ -1,6 +1,6 @@
-# [Project name]
+# Runtime Notes
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A personal hobby wiki showcasing Python and Lua topics the owner finds interesting—not a course or learning platform.
 
 ## Run & Operate
 
@@ -30,11 +30,14 @@ _Populate as you build — non-obvious choices a reader couldn't infer from the 
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+The user describes this as “a wiki of sorts” and a hobby website to show off interesting topics. Do not frame it as lessons, a curriculum, or a teaching product. Code examples are optional demonstrations.
+
+The existing GitHub draft was imported from `pineapple-porty/code-knowledge-site`, branch `feat/wasmoon-learning-site`. Its Next.js app is preserved in `artifacts/runtime-notes`; the artifact registration provides the development preview. Lua uses Wasmoon, not Fengari.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Do only the requested work; do not recommend features or tasks.
+- Tell the user when an issue arises.
 
 ## Gotchas
 

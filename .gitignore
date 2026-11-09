@@ -53,3 +53,8 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Generated Next.js static export and browser runtime distributions
+/artifacts/runtime-notes/out/
+/artifacts/runtime-notes/public/wasm/
+/artifacts/runtime-notes/public/pyodide/
