@@ -58,3 +58,4 @@ Thumbs.db
 /artifacts/runtime-notes/out/
 /artifacts/runtime-notes/public/wasm/
 /artifacts/runtime-notes/public/pyodide/
+/artifacts/runtime-notes/public/ruby/
