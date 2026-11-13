@@ -1,0 +1,1 @@
+- [Commit approval](commit-approval.md) — wait for an explicit user request before committing or merging code.
