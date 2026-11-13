@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
       process.env.VITE_CLERK_PUBLISHABLE_KEY ?? "",
     NEXT_PUBLIC_CLERK_PROXY_URL: process.env.VITE_CLERK_PROXY_URL ?? "",
   },
+  transpilePackages: ["@workspace/api-zod"],
   allowedDevOrigins: [
     "127.0.0.1",
     "localhost",

@@ -14,6 +14,7 @@ type ClerkClientConfig = {
 export default function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [config, setConfig] = useState<ClerkClientConfig | null>(null);
+  const [configurationError, setConfigurationError] = useState(false);
 
   useEffect(() => {
     const publishableKey = publishableKeyFromHost(
@@ -22,6 +23,7 @@ export default function Providers({ children }: { children: ReactNode }) {
     );
 
     if (!publishableKey) {
+      setConfigurationError(true);
       return;
     }
 
@@ -33,7 +35,13 @@ export default function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   if (!config) {
-    return <div className="loading-state">Preparing your account…</div>;
+    return (
+      <div className="loading-state" role={configurationError ? "alert" : "status"}>
+        {configurationError
+          ? "Account sign-in is not configured."
+          : "Preparing your account…"}
+      </div>
+    );
   }
 
   const appearance = {

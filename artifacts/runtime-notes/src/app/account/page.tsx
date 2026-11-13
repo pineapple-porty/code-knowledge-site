@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useClerk, useUser } from "@clerk/react";
-import { FormEvent, useEffect, useState } from "react";
-
-type ProfileResponse = { displayName: string | null };
+import { useEffect, useState, type FormEvent } from "react";
+import { loadMyProfile, saveMyDisplayName } from "../../lib/profile-api";
 
 export default function AccountPage() {
   const router = useRouter();
@@ -25,11 +24,7 @@ export default function AccountPage() {
     }
 
     let cancelled = false;
-    fetch("/api/profile", { credentials: "include" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Could not load your profile.");
-        return (await response.json()) as ProfileResponse;
-      })
+    loadMyProfile()
       .then((profile) => {
         if (cancelled) return;
         setDisplayName(profile.displayName ?? user.fullName ?? "");
@@ -57,14 +52,7 @@ export default function AccountPage() {
     setMessage("");
 
     try {
-      const response = await fetch("/api/profile", {
-        method: "PUT",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName }),
-      });
-      const result = (await response.json()) as ProfileResponse & { error?: string };
-      if (!response.ok) throw new Error(result.error || "Could not save your name.");
+      const result = await saveMyDisplayName(displayName.trim());
       setDisplayName(result.displayName ?? displayName.trim());
       setMessage("Your name is saved.");
     } catch (saveError) {

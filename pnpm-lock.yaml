@@ -422,6 +422,9 @@ importers:
       '@clerk/themes':
         specifier: ^2.4.57
         version: 2.4.57(react-dom@19.1.4(react@19.1.4))(react@19.1.4)
+      '@workspace/api-zod':
+        specifier: workspace:*
+        version: link:../../lib/api-zod
       next:
         specifier: 15.5.29
         version: 15.5.29(@types/node@25.9.9)(react-dom@19.1.4(react@19.1.4))(react@19.1.4)

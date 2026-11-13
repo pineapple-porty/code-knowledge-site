@@ -1,11 +1,16 @@
 import { getAuth } from "@clerk/express";
+import {
+  GetMyProfileResponse,
+  SaveMyProfileBody,
+  SaveMyProfileResponse,
+} from "@workspace/api-zod";
 import { db, userProfiles } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 
 const router: IRouter = Router();
 
-router.get("/profile", async (req, res) => {
+router.get("/profile", async (req, res): Promise<void> => {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Sign in required." });
@@ -18,33 +23,47 @@ router.get("/profile", async (req, res) => {
     .where(eq(userProfiles.clerkUserId, userId))
     .limit(1);
 
-  res.json({ displayName: profile?.displayName ?? null });
+  res.json(
+    GetMyProfileResponse.parse({
+      displayName: profile?.displayName ?? null,
+    }),
+  );
 });
 
-router.put("/profile", async (req, res) => {
+router.put("/profile", async (req, res): Promise<void> => {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Sign in required." });
     return;
   }
 
-  const displayName =
-    typeof req.body?.displayName === "string" ? req.body.displayName.trim() : "";
-  if (!displayName || displayName.length > 100) {
+  const submittedName =
+    typeof req.body?.displayName === "string"
+      ? req.body.displayName.trim()
+      : req.body?.displayName;
+  const parsedInput = SaveMyProfileBody.safeParse({
+    displayName: submittedName,
+  });
+
+  if (!parsedInput.success) {
+    req.log.warn("Rejected invalid display name");
     res.status(400).json({ error: "Enter a name between 1 and 100 characters." });
     return;
   }
 
   const [profile] = await db
     .insert(userProfiles)
-    .values({ clerkUserId: userId, displayName })
+    .values({
+      clerkUserId: userId,
+      displayName: parsedInput.data.displayName,
+    })
     .onConflictDoUpdate({
       target: userProfiles.clerkUserId,
-      set: { displayName, updatedAt: new Date() },
+      set: { displayName: parsedInput.data.displayName, updatedAt: new Date() },
     })
     .returning({ displayName: userProfiles.displayName });
 
-  res.json({ displayName: profile.displayName });
+  res.json(SaveMyProfileResponse.parse(profile));
 });
 
 export default router;

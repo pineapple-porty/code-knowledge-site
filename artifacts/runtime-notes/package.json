@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workspace/api-zod": "workspace:*",
     "@clerk/react": "^6.18.6",
     "@clerk/themes": "^2.4.57",
     "next": "15.5.29",
