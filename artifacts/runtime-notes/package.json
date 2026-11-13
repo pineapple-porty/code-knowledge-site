@@ -9,9 +9,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@clerk/react": "^6.18.6",
+    "@clerk/themes": "^2.4.57",
     "next": "15.5.29",
-    "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "react": "19.1.4",
+    "react-dom": "19.1.4"
   },
   "devDependencies": {
     "@types/node": "catalog:",

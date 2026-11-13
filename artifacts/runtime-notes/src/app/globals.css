@@ -1,10 +1,302 @@
 :root {
   color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1e2823;
+  background: #f6f8f6;
 }
 
 html,
 body {
   min-height: 100%;
   margin: 0;
+}
+
+body {
+  background: #f6f8f6;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.page-shell {
+  min-height: 100vh;
+  padding: 28px 24px;
+}
+
+.site-header {
+  width: min(100%, 980px);
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+}
+
+.header-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #58675f;
+  font-size: 13px;
+}
+
+.header-links a:hover {
+  color: #1d5b42;
+}
+
+.button-link,
+.primary-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 1px solid #244d3a;
+  border-radius: 8px;
+  background: #244d3a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.button-link:hover,
+.primary-button:hover:not(:disabled) {
+  background: #1c3f30;
+  transform: translateY(-1px);
+}
+
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.home-content {
+  width: min(100%, 640px);
+  margin: clamp(100px, 18vh, 180px) auto 60px;
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  color: #387256;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.home-content h1 {
+  margin: 0;
+  color: #1f2b25;
+  font-size: clamp(36px, 7vw, 58px);
+  font-weight: 600;
+  letter-spacing: -2px;
+  line-height: 1.08;
+}
+
+.home-description {
+  max-width: 470px;
+  margin: 18px auto 28px;
+  color: #5e6c64;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.home-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.secondary-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  padding: 0 16px;
+  color: #355644;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.auth-page {
+  min-height: 100vh;
+  padding: 30px 20px 48px;
+}
+
+.auth-title {
+  margin: 62px auto 22px;
+  text-align: center;
+}
+
+.auth-title h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+
+.auth-title p {
+  margin: 8px 0 0;
+  color: #65736b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auth-widget {
+  width: min(100%, 440px);
+  margin: 0 auto;
+}
+
+.account-card {
+  width: min(100%, 520px);
+  margin: 70px auto 0;
+  padding: 30px;
+  border: 1px solid #e1e7e2;
+  border-radius: 14px;
   background: #fff;
+  box-shadow: 0 18px 50px rgb(26 48 35 / 6%);
+}
+
+.account-card h1 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+
+.account-email {
+  margin: 8px 0 24px;
+  color: #68756d;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.profile-form label {
+  display: block;
+  margin-bottom: 8px;
+  color: #35443b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-form input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #cbd5cd;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: #1f2b25;
+}
+
+.profile-form input:focus {
+  border-color: #347350;
+  box-shadow: 0 0 0 3px rgb(52 115 80 / 14%);
+}
+
+.profile-form .primary-button {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.form-message {
+  min-height: 22px;
+  margin: 10px 0 0;
+  color: #536259;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.form-message.error {
+  color: #a12c24;
+}
+
+.account-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #e6ebe7;
+}
+
+.text-button {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #5a6a60;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: #1d5b42;
+}
+
+.loading-state {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  color: #5e6c64;
+  font-size: 14px;
+}
+
+@media (max-width: 560px) {
+  .page-shell {
+    padding: 20px 16px;
+  }
+
+  .site-header {
+    align-items: flex-start;
+  }
+
+  .header-links {
+    gap: 12px;
+    font-size: 12px;
+  }
+
+  .header-links .button-link {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .home-content {
+    margin-top: 110px;
+  }
+
+  .home-content h1 {
+    letter-spacing: -1.2px;
+  }
+
+  .account-card {
+    margin-top: 44px;
+    padding: 22px 18px;
+  }
 }
