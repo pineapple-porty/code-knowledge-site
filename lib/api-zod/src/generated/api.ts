@@ -41,3 +41,95 @@ export const SaveMyProfileResponse = zod.object({
 })
 
 
+/**
+ * @summary List recent public forum threads
+ */
+export const ListForumPostsQueryParams = zod.object({
+  "boardSlug": zod.enum(['shell-language', 'ruby', 'lua', 'javascript', 'python', 'other-projects']).optional()
+})
+
+export const listForumPostsResponseReplyCountMin = 0;
+
+
+
+export const ListForumPostsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "boardSlug": zod.enum(['shell-language', 'ruby', 'lua', 'javascript', 'python', 'other-projects']),
+  "title": zod.string(),
+  "excerpt": zod.string(),
+  "authorName": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "lastActivityAt": zod.coerce.date(),
+  "replyCount": zod.number().int().min(listForumPostsResponseReplyCountMin)
+})
+export const ListForumPostsResponse = zod.array(ListForumPostsResponseItem)
+
+
+/**
+ * @summary Create a thread in a forum board
+ */
+export const createForumPostBodyTitleMax = 200;
+
+export const createForumPostBodyContentMax = 20000;
+
+
+
+export const CreateForumPostBody = zod.object({
+  "boardSlug": zod.enum(['shell-language', 'ruby', 'lua', 'javascript', 'python', 'other-projects']),
+  "title": zod.string().min(1).max(createForumPostBodyTitleMax),
+  "content": zod.string().min(1).max(createForumPostBodyContentMax)
+})
+
+export const CreateForumPostResponse = zod.object({
+  "id": zod.string().uuid()
+})
+
+
+/**
+ * @summary Read a public thread and its replies
+ */
+export const GetForumThreadParams = zod.object({
+  "postId": zod.coerce.string().uuid()
+})
+
+export const GetForumThreadResponse = zod.object({
+  "post": zod.object({
+  "id": zod.string().uuid(),
+  "boardSlug": zod.enum(['shell-language', 'ruby', 'lua', 'javascript', 'python', 'other-projects']),
+  "title": zod.string(),
+  "content": zod.string(),
+  "authorName": zod.string(),
+  "createdAt": zod.coerce.date()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "content": zod.string(),
+  "authorName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Reply to a thread
+ */
+export const CreateForumReplyParams = zod.object({
+  "postId": zod.coerce.string().uuid()
+})
+
+export const createForumReplyBodyContentMax = 10000;
+
+
+
+export const CreateForumReplyBody = zod.object({
+  "content": zod.string().min(1).max(createForumReplyBodyContentMax)
+})
+
+export const CreateForumReplyResponse = zod.object({
+  "id": zod.string().uuid(),
+  "content": zod.string(),
+  "authorName": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+

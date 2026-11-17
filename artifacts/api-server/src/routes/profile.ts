@@ -4,7 +4,7 @@ import {
   SaveMyProfileBody,
   SaveMyProfileResponse,
 } from "@workspace/api-zod";
-import { db, userProfiles } from "@workspace/db";
+import { db, userProfiles, users } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 
@@ -51,17 +51,32 @@ router.put("/profile", async (req, res): Promise<void> => {
     return;
   }
 
-  const [profile] = await db
-    .insert(userProfiles)
-    .values({
-      clerkUserId: userId,
-      displayName: parsedInput.data.displayName,
-    })
-    .onConflictDoUpdate({
-      target: userProfiles.clerkUserId,
-      set: { displayName: parsedInput.data.displayName, updatedAt: new Date() },
-    })
-    .returning({ displayName: userProfiles.displayName });
+  const profile = await db.transaction(async (tx) => {
+    const [savedProfile] = await tx
+      .insert(userProfiles)
+      .values({
+        clerkUserId: userId,
+        displayName: parsedInput.data.displayName,
+      })
+      .onConflictDoUpdate({
+        target: userProfiles.clerkUserId,
+        set: { displayName: parsedInput.data.displayName, updatedAt: new Date() },
+      })
+      .returning({ displayName: userProfiles.displayName });
+
+    await tx
+      .insert(users)
+      .values({
+        clerkUserId: userId,
+        displayName: parsedInput.data.displayName,
+      })
+      .onConflictDoUpdate({
+        target: users.clerkUserId,
+        set: { displayName: parsedInput.data.displayName, updatedAt: new Date() },
+      });
+
+    return savedProfile;
+  });
 
   res.json(SaveMyProfileResponse.parse(profile));
 });

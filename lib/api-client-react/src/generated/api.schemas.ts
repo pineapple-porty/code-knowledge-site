@@ -26,3 +26,78 @@ export interface ErrorResponse {
   error: string;
 }
 
+export type ForumBoardSlug = typeof ForumBoardSlug[keyof typeof ForumBoardSlug];
+
+
+export const ForumBoardSlug = {
+  'shell-language': 'shell-language',
+  ruby: 'ruby',
+  lua: 'lua',
+  javascript: 'javascript',
+  python: 'python',
+  'other-projects': 'other-projects',
+} as const;
+
+export interface ForumPostSummary {
+  id: string;
+  boardSlug: ForumBoardSlug;
+  title: string;
+  excerpt: string;
+  authorName: string;
+  createdAt: string;
+  lastActivityAt: string;
+  /** @minimum 0 */
+  replyCount: number;
+}
+
+export interface ForumMessage {
+  id: string;
+  content: string;
+  authorName: string;
+  createdAt: string;
+}
+
+export interface ForumPost {
+  id: string;
+  boardSlug: ForumBoardSlug;
+  title: string;
+  content: string;
+  authorName: string;
+  createdAt: string;
+}
+
+export interface ForumThread {
+  post: ForumPost;
+  messages: ForumMessage[];
+}
+
+export interface ForumPostInput {
+  boardSlug: ForumBoardSlug;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 20000
+     */
+  content: string;
+}
+
+export interface ForumReplyInput {
+  /**
+     * @minLength 1
+     * @maxLength 10000
+     */
+  content: string;
+}
+
+export interface ForumPostCreated {
+  id: string;
+}
+
+export type ListForumPostsParams = {
+boardSlug?: ForumBoardSlug;
+};
+

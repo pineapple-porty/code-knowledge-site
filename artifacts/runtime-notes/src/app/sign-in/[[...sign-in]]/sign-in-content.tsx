@@ -10,6 +10,9 @@ export default function SignInContent() {
           <img src="/logo.svg" alt="" />
           <span>Code Site</span>
         </a>
+        <nav className="header-links" aria-label="Main navigation">
+          <a href="/main/forum">Forum</a>
+        </nav>
       </header>
       <div className="auth-title">
         <h1>Sign in</h1>

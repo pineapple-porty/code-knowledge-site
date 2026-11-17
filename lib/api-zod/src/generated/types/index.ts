@@ -7,6 +7,15 @@
  */
 
 export * from './errorResponse';
+export * from './forumBoardSlug';
+export * from './forumMessage';
+export * from './forumPost';
+export * from './forumPostCreated';
+export * from './forumPostInput';
+export * from './forumPostSummary';
+export * from './forumReplyInput';
+export * from './forumThread';
 export * from './healthStatus';
+export * from './listForumPostsParams';
 export * from './profile';
 export * from './profileInput';

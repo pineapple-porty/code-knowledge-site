@@ -75,6 +75,7 @@ export default function AccountPage() {
           <span>Code Site</span>
         </Link>
         <nav className="header-links" aria-label="Account">
+          <Link href="/main/forum">Forum</Link>
           <button className="text-button" onClick={() => signOut({ redirectUrl: "/" })}>
             Sign out
           </button>

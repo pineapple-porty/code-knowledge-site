@@ -21,7 +21,14 @@ import type {
 
 import type {
   ErrorResponse,
+  ForumMessage,
+  ForumPostCreated,
+  ForumPostInput,
+  ForumPostSummary,
+  ForumReplyInput,
+  ForumThread,
   HealthStatus,
+  ListForumPostsParams,
   Profile,
   ProfileInput
 } from './api.schemas';
@@ -294,5 +301,343 @@ export const useSaveMyProfile = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getSaveMyProfileMutationOptions(options));
+    }
+
+export const getListForumPostsUrl = (params?: ListForumPostsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/forum/posts?${stringifiedParams}` : `/api/forum/posts`
+}
+
+/**
+ * @summary List recent public forum threads
+ */
+export const listForumPosts = async (params?: ListForumPostsParams, options?: Parameters<typeof customFetch>[1]): Promise<ForumPostSummary[]> => {
+
+  return customFetch<ForumPostSummary[]>(getListForumPostsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListForumPostsQueryKey = (params?: ListForumPostsParams,) => {
+    return [
+    `/api/forum/posts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListForumPostsQueryOptions = <TData = Awaited<ReturnType<typeof listForumPosts>>, TError = ErrorType<ErrorResponse>>(params?: ListForumPostsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listForumPosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListForumPostsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listForumPosts>>> = ({ signal }) => listForumPosts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listForumPosts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListForumPostsQueryResult = NonNullable<Awaited<ReturnType<typeof listForumPosts>>>
+export type ListForumPostsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List recent public forum threads
+ */
+
+export function useListForumPosts<TData = Awaited<ReturnType<typeof listForumPosts>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListForumPostsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listForumPosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListForumPostsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateForumPostUrl = () => {
+
+
+
+
+  return `/api/forum/posts`
+}
+
+/**
+ * @summary Create a thread in a forum board
+ */
+export const createForumPost = async (forumPostInput: ForumPostInput, options?: Parameters<typeof customFetch>[1]): Promise<ForumPostCreated> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ForumPostCreated>(getCreateForumPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(forumPostInput)
+  }
+);}
+
+
+
+
+
+export const getCreateForumPostMutationKey = () => ['createForumPost'] as const;
+
+export const getCreateForumPostMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createForumPost>>, TError,CreateForumPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createForumPost>>, TError,CreateForumPostMutationVariables, TContext> => {
+
+const mutationKey = getCreateForumPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createForumPost>>, CreateForumPostMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createForumPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateForumPostMutationResult = NonNullable<Awaited<ReturnType<typeof createForumPost>>>
+    export type CreateForumPostMutationBody = BodyType<ForumPostInput>
+    export type CreateForumPostMutationError = ErrorType<ErrorResponse>
+    export type CreateForumPostMutationVariables = {data: BodyType<ForumPostInput>}
+
+    /**
+ * @summary Create a thread in a forum board
+ */
+export const useCreateForumPost = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createForumPost>>, TError,CreateForumPostMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createForumPost>>,
+        TError,
+        CreateForumPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateForumPostMutationOptions(options));
+    }
+
+export const getGetForumThreadUrl = (postId: string,) => {
+
+
+
+
+  return `/api/forum/posts/${postId}`
+}
+
+/**
+ * @summary Read a public thread and its replies
+ */
+export const getForumThread = async (postId: string, options?: Parameters<typeof customFetch>[1]): Promise<ForumThread> => {
+
+  return customFetch<ForumThread>(getGetForumThreadUrl(postId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetForumThreadQueryKey = (postId: string,) => {
+    return [
+    `/api/forum/posts/${postId}`
+    ] as const;
+    }
+
+
+export const getGetForumThreadQueryOptions = <TData = Awaited<ReturnType<typeof getForumThread>>, TError = ErrorType<ErrorResponse>>(postId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getForumThread>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetForumThreadQueryKey(postId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getForumThread>>> = ({ signal }) => getForumThread(postId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: postId !== null && postId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getForumThread>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetForumThreadQueryResult = NonNullable<Awaited<ReturnType<typeof getForumThread>>>
+export type GetForumThreadQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Read a public thread and its replies
+ */
+
+export function useGetForumThread<TData = Awaited<ReturnType<typeof getForumThread>>, TError = ErrorType<ErrorResponse>>(
+ postId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getForumThread>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetForumThreadQueryOptions(postId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateForumReplyUrl = (postId: string,) => {
+
+
+
+
+  return `/api/forum/posts/${postId}/messages`
+}
+
+/**
+ * @summary Reply to a thread
+ */
+export const createForumReply = async (postId: string,
+    forumReplyInput: ForumReplyInput, options?: Parameters<typeof customFetch>[1]): Promise<ForumMessage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ForumMessage>(getCreateForumReplyUrl(postId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(forumReplyInput)
+  }
+);}
+
+
+
+
+
+export const getCreateForumReplyMutationKey = () => ['createForumReply'] as const;
+
+export const getCreateForumReplyMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createForumReply>>, TError,CreateForumReplyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createForumReply>>, TError,CreateForumReplyMutationVariables, TContext> => {
+
+const mutationKey = getCreateForumReplyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createForumReply>>, CreateForumReplyMutationVariables> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  createForumReply(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateForumReplyMutationResult = NonNullable<Awaited<ReturnType<typeof createForumReply>>>
+    export type CreateForumReplyMutationBody = BodyType<ForumReplyInput>
+    export type CreateForumReplyMutationError = ErrorType<ErrorResponse>
+    export type CreateForumReplyMutationVariables = {postId: string;data: BodyType<ForumReplyInput>}
+
+    /**
+ * @summary Reply to a thread
+ */
+export const useCreateForumReply = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createForumReply>>, TError,CreateForumReplyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createForumReply>>,
+        TError,
+        CreateForumReplyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateForumReplyMutationOptions(options));
     }
 

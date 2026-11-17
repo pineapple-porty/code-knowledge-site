@@ -10,6 +10,9 @@ export default function SignUpContent() {
           <img src="/logo.svg" alt="" />
           <span>Code Site</span>
         </a>
+        <nav className="header-links" aria-label="Main navigation">
+          <a href="/main/forum">Go to forum</a>
+        </nav>
       </header>
       <div className="auth-title">
         <h1>Create an account</h1>
