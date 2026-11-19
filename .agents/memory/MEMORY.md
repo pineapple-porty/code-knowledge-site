@@ -1,2 +1,3 @@
 - [Commit approval](commit-approval.md) — wait for an explicit user request before committing or merging code.
 - [Next build and dev preview](next-build-dev-preview.md) — restart the managed Next dev workflow after building because both use `.next` output.
+- [Publishing source and admin setup](publishing-source.md) — sync both implementations before publishing; initialize admin access independently per environment.

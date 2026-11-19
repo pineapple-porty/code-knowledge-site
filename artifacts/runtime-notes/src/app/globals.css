@@ -301,6 +301,38 @@ a {
   }
 }
 
+.admin-account-badge {
+  width: fit-content;
+  padding: 7px 10px;
+  border: 1px solid #778fa3;
+  color: #d8e5ef;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.moderation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.moderation-button {
+  padding: 8px 12px;
+  border: 1px solid #68727b;
+  border-radius: 0;
+  background: #252a2f;
+  color: #e2e7eb;
+  font: inherit;
+  cursor: pointer;
+}
+
+.moderation-button:hover:not(:disabled) { background: #343b41; }
+.moderation-button:disabled { opacity: 0.6; cursor: not-allowed; }
+.moderation-danger { border-color: #a56862; color: #f1b1aa; }
+.moderation-form { margin-top: 18px; }
+.moderation-form fieldset { display: grid; gap: 10px; border: 0; margin: 0; padding: 0; min-width: 0; }
+
 /* The forum is the primary experience; keep the palette dark and the layout square-edged. */
 :root {
   color-scheme: dark;

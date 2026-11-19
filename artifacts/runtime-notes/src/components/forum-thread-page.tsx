@@ -7,6 +7,8 @@ import type { ForumMessage, ForumThread } from "@workspace/api-zod";
 import { createForumReply, loadForumThread } from "../lib/forum-api";
 import { getForumBoard } from "../lib/forum-boards";
 import ForumNavigation from "./forum-navigation";
+import ForumModeration from "./forum-moderation";
+import { loadMyProfile } from "../lib/profile-api";
 
 function formatDate(value: Date | string): string {
   return new Date(value).toLocaleString(undefined, {
@@ -23,6 +25,21 @@ export default function ForumThreadPage() {
   const [reply, setReply] = useState("");
   const [replyError, setReplyError] = useState("");
   const [isReplying, setIsReplying] = useState(false);
+  const [adminIdentity, setAdminIdentity] = useState<string | null>(null);
+  const isAdmin = isLoaded && Boolean(user && adminIdentity === user.id);
+
+  useEffect(() => {
+    let active = true;
+    setAdminIdentity(null);
+    if (isLoaded && user) {
+      loadMyProfile().then((profile) => {
+        if (active) setAdminIdentity(profile.isAdmin ? user.id : null);
+      }).catch(() => {
+        if (active) setAdminIdentity(null);
+      });
+    }
+    return () => { active = false; };
+  }, [isLoaded, user?.id]);
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("id") ?? "";
@@ -90,6 +107,14 @@ export default function ForumThreadPage() {
                 Posted by {thread.post.authorName} · {formatDate(thread.post.createdAt)}
               </p>
               <div className="forum-post-content">{thread.post.content}</div>
+              {isAdmin && <ForumModeration
+                key={`post-${user?.id}-${thread.post.id}`}
+                postId={thread.post.id} boardSlug={thread.post.boardSlug}
+                title={thread.post.title} content={thread.post.content}
+                onSaved={(content, title) => setThread((current) => current ? {
+                  ...current, post: { ...current.post, content, title: title ?? current.post.title },
+                } : current)}
+              />}
             </article>
 
             <section className="forum-replies" aria-labelledby="replies-title">
@@ -107,6 +132,18 @@ export default function ForumThreadPage() {
                         {message.authorName} · {formatDate(message.createdAt)}
                       </p>
                       <div className="forum-post-content">{message.content}</div>
+                      {isAdmin && <ForumModeration
+                        key={`reply-${user?.id}-${message.id}`}
+                        postId={thread.post.id} boardSlug={thread.post.boardSlug}
+                        messageId={message.id} content={message.content}
+                        onSaved={(content) => setThread((current) => current ? {
+                          ...current,
+                          messages: current.messages.map((item) => item.id === message.id ? { ...item, content } : item),
+                        } : current)}
+                        onDeleted={() => setThread((current) => current ? {
+                          ...current, messages: current.messages.filter((item) => item.id !== message.id),
+                        } : current)}
+                      />}
                     </article>
                   ))}
                 </div>

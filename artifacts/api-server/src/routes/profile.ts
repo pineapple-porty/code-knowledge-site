@@ -7,6 +7,7 @@ import {
 import { db, userProfiles, users } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { Router, type IRouter } from "express";
+import { isAdminUser } from "../lib/admin";
 
 const router: IRouter = Router();
 
@@ -26,6 +27,7 @@ router.get("/profile", async (req, res): Promise<void> => {
   res.json(
     GetMyProfileResponse.parse({
       displayName: profile?.displayName ?? null,
+      isAdmin: await isAdminUser(userId),
     }),
   );
 });
@@ -78,7 +80,7 @@ router.put("/profile", async (req, res): Promise<void> => {
     return savedProfile;
   });
 
-  res.json(SaveMyProfileResponse.parse(profile));
+  res.json(SaveMyProfileResponse.parse({ ...profile, isAdmin: await isAdminUser(userId) }));
 });
 
 export default router;

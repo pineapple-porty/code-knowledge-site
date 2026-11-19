@@ -11,6 +11,7 @@ export default function AccountPage() {
   const { signOut } = useClerk();
   const { isLoaded, user } = useUser();
   const [displayName, setDisplayName] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -28,6 +29,7 @@ export default function AccountPage() {
       .then((profile) => {
         if (cancelled) return;
         setDisplayName(profile.displayName ?? user.fullName ?? "");
+        setIsAdmin(profile.isAdmin);
         setMessage(profile.displayName ? "Your profile is saved." : "");
       })
       .catch(() => {
@@ -88,6 +90,7 @@ export default function AccountPage() {
         <p className="account-email">
           {user.primaryEmailAddress?.emailAddress ?? "Email address not available"}
         </p>
+        {isAdmin && <p className="admin-account-badge">Administrator account</p>}
         <form className="profile-form" onSubmit={saveProfile}>
           <label htmlFor="display-name">Name</label>
           <input

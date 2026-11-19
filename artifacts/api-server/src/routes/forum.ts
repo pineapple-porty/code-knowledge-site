@@ -9,12 +9,34 @@ import {
   GetForumThreadResponse,
   ListForumPostsQueryParams,
   ListForumPostsResponse,
+  UpdateForumThreadParams,
+  UpdateForumThreadBody,
+  UpdateForumThreadResponse,
+  DeleteForumThreadParams,
+  UpdateForumReplyParams,
+  UpdateForumReplyBody,
+  UpdateForumReplyResponse,
+  DeleteForumReplyParams,
 } from "@workspace/api-zod";
 import { db, forumPosts, messages, userProfiles, users } from "@workspace/db";
-import { count, desc, eq, sql } from "drizzle-orm";
-import { Router, type IRouter } from "express";
+import { and, count, desc, eq, sql } from "drizzle-orm";
+import { Router, type IRouter, type Request, type Response } from "express";
+import { isAdminUser } from "../lib/admin";
 
 const router: IRouter = Router();
+
+async function requireAdmin(req: Request, res: Response): Promise<boolean> {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Sign in required." });
+    return false;
+  }
+  if (!(await isAdminUser(userId))) {
+    res.status(403).json({ error: "Administrator access required." });
+    return false;
+  }
+  return true;
+}
 
 async function ensureForumUser(clerkUserId: string): Promise<string> {
   const [profile] = await db
@@ -246,5 +268,80 @@ router.post(
       .json(CreateForumReplyResponse.parse({ ...reply, authorName }));
   },
 );
+
+router.patch("/forum/posts/:postId", async (req, res): Promise<void> => {
+  if (!(await requireAdmin(req, res))) return;
+  const params = UpdateForumThreadParams.safeParse(req.params);
+  const input = UpdateForumThreadBody.safeParse({
+    title: typeof req.body?.title === "string" ? req.body.title.trim() : req.body?.title,
+    content: typeof req.body?.content === "string" ? req.body.content.trim() : req.body?.content,
+  });
+  if (!params.success || !input.success) {
+    res.status(400).json({ error: "Enter a valid thread title and post." });
+    return;
+  }
+  const [post] = await db.update(forumPosts)
+    .set({ ...input.data, updatedAt: new Date() })
+    .where(eq(forumPosts.id, params.data.postId)).returning({ id: forumPosts.id });
+  if (!post) {
+    res.status(404).json({ error: "Forum thread not found." });
+    return;
+  }
+  res.json(UpdateForumThreadResponse.parse(post));
+});
+
+router.delete("/forum/posts/:postId", async (req, res): Promise<void> => {
+  if (!(await requireAdmin(req, res))) return;
+  const params = DeleteForumThreadParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: "Invalid forum post id." });
+    return;
+  }
+  const [post] = await db.delete(forumPosts)
+    .where(eq(forumPosts.id, params.data.postId)).returning({ id: forumPosts.id });
+  if (!post) {
+    res.status(404).json({ error: "Forum thread not found." });
+    return;
+  }
+  res.status(204).end();
+});
+
+router.patch("/forum/posts/:postId/messages/:messageId", async (req, res): Promise<void> => {
+  if (!(await requireAdmin(req, res))) return;
+  const params = UpdateForumReplyParams.safeParse(req.params);
+  const input = UpdateForumReplyBody.safeParse({
+    content: typeof req.body?.content === "string" ? req.body.content.trim() : req.body?.content,
+  });
+  if (!params.success || !input.success) {
+    res.status(400).json({ error: "Enter valid reply content." });
+    return;
+  }
+  const [message] = await db.update(messages)
+    .set({ ...input.data, updatedAt: new Date() })
+    .where(and(eq(messages.id, params.data.messageId), eq(messages.forumPostId, params.data.postId)))
+    .returning({ id: messages.id });
+  if (!message) {
+    res.status(404).json({ error: "Forum reply not found." });
+    return;
+  }
+  res.json(UpdateForumReplyResponse.parse(message));
+});
+
+router.delete("/forum/posts/:postId/messages/:messageId", async (req, res): Promise<void> => {
+  if (!(await requireAdmin(req, res))) return;
+  const params = DeleteForumReplyParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: "Invalid forum reply id." });
+    return;
+  }
+  const [message] = await db.delete(messages)
+    .where(and(eq(messages.id, params.data.messageId), eq(messages.forumPostId, params.data.postId)))
+    .returning({ id: messages.id });
+  if (!message) {
+    res.status(404).json({ error: "Forum reply not found." });
+    return;
+  }
+  res.status(204).end();
+});
 
 export default router;
