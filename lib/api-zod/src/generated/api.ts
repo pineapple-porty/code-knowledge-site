@@ -21,7 +21,8 @@ export const HealthCheckResponse = zod.object({
  * @summary Get the signed-in user's profile
  */
 export const GetMyProfileResponse = zod.object({
-  "displayName": zod.string().nullable()
+  "displayName": zod.string().nullable(),
+  "isAdmin": zod.boolean()
 })
 
 
@@ -37,7 +38,8 @@ export const SaveMyProfileBody = zod.object({
 })
 
 export const SaveMyProfileResponse = zod.object({
-  "displayName": zod.string().nullable()
+  "displayName": zod.string().nullable(),
+  "isAdmin": zod.boolean()
 })
 
 
@@ -111,6 +113,39 @@ export const GetForumThreadResponse = zod.object({
 
 
 /**
+ * @summary Edit a thread as an administrator
+ */
+export const UpdateForumThreadParams = zod.object({
+  "postId": zod.coerce.string().uuid()
+})
+
+export const updateForumThreadBodyTitleMax = 200;
+
+export const updateForumThreadBodyContentMax = 20000;
+
+
+
+export const UpdateForumThreadBody = zod.object({
+  "title": zod.string().min(1).max(updateForumThreadBodyTitleMax),
+  "content": zod.string().min(1).max(updateForumThreadBodyContentMax)
+})
+
+export const UpdateForumThreadResponse = zod.object({
+  "id": zod.string().uuid()
+})
+
+
+/**
+ * @summary Delete a thread and its replies as an administrator
+ */
+export const DeleteForumThreadParams = zod.object({
+  "postId": zod.coerce.string().uuid()
+})
+
+export const DeleteForumThreadResponse = zod.void()
+
+
+/**
  * @summary Reply to a thread
  */
 export const CreateForumReplyParams = zod.object({
@@ -131,5 +166,37 @@ export const CreateForumReplyResponse = zod.object({
   "authorName": zod.string(),
   "createdAt": zod.coerce.date()
 })
+
+
+/**
+ * @summary Edit a reply as an administrator
+ */
+export const UpdateForumReplyParams = zod.object({
+  "postId": zod.coerce.string().uuid(),
+  "messageId": zod.coerce.string().uuid()
+})
+
+export const updateForumReplyBodyContentMax = 10000;
+
+
+
+export const UpdateForumReplyBody = zod.object({
+  "content": zod.string().min(1).max(updateForumReplyBodyContentMax)
+})
+
+export const UpdateForumReplyResponse = zod.object({
+  "id": zod.string().uuid()
+})
+
+
+/**
+ * @summary Delete a reply as an administrator
+ */
+export const DeleteForumReplyParams = zod.object({
+  "postId": zod.coerce.string().uuid(),
+  "messageId": zod.coerce.string().uuid()
+})
+
+export const DeleteForumReplyResponse = zod.void()
 
 

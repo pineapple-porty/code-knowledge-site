@@ -12,6 +12,7 @@ export interface HealthStatus {
 export interface Profile {
   /** @nullable */
   displayName: string | null;
+  isAdmin: boolean;
 }
 
 export interface ProfileInput {
@@ -73,6 +74,19 @@ export interface ForumThread {
 
 export interface ForumPostInput {
   boardSlug: ForumBoardSlug;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 20000
+     */
+  content: string;
+}
+
+export interface ForumThreadEditInput {
   /**
      * @minLength 1
      * @maxLength 200

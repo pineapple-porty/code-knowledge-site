@@ -9,4 +9,5 @@
 export interface Profile {
   /** @nullable */
   displayName: string | null;
+  isAdmin: boolean;
 }

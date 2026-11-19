@@ -15,6 +15,7 @@ export * from './forumPostInput';
 export * from './forumPostSummary';
 export * from './forumReplyInput';
 export * from './forumThread';
+export * from './forumThreadEditInput';
 export * from './healthStatus';
 export * from './listForumPostsParams';
 export * from './profile';

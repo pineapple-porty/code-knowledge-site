@@ -27,6 +27,7 @@ import type {
   ForumPostSummary,
   ForumReplyInput,
   ForumThread,
+  ForumThreadEditInput,
   HealthStatus,
   ListForumPostsParams,
   Profile,
@@ -552,6 +553,169 @@ export function useGetForumThread<TData = Awaited<ReturnType<typeof getForumThre
 
 
 
+export const getUpdateForumThreadUrl = (postId: string,) => {
+
+
+
+
+  return `/api/forum/posts/${postId}`
+}
+
+/**
+ * @summary Edit a thread as an administrator
+ */
+export const updateForumThread = async (postId: string,
+    forumThreadEditInput: ForumThreadEditInput, options?: Parameters<typeof customFetch>[1]): Promise<ForumPostCreated> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ForumPostCreated>(getUpdateForumThreadUrl(postId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(forumThreadEditInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateForumThreadMutationKey = () => ['updateForumThread'] as const;
+
+export const getUpdateForumThreadMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateForumThread>>, TError,UpdateForumThreadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateForumThread>>, TError,UpdateForumThreadMutationVariables, TContext> => {
+
+const mutationKey = getUpdateForumThreadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateForumThread>>, UpdateForumThreadMutationVariables> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  updateForumThread(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateForumThreadMutationResult = NonNullable<Awaited<ReturnType<typeof updateForumThread>>>
+    export type UpdateForumThreadMutationBody = BodyType<ForumThreadEditInput>
+    export type UpdateForumThreadMutationError = ErrorType<ErrorResponse>
+    export type UpdateForumThreadMutationVariables = {postId: string;data: BodyType<ForumThreadEditInput>}
+
+    /**
+ * @summary Edit a thread as an administrator
+ */
+export const useUpdateForumThread = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateForumThread>>, TError,UpdateForumThreadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateForumThread>>,
+        TError,
+        UpdateForumThreadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateForumThreadMutationOptions(options));
+    }
+
+export const getDeleteForumThreadUrl = (postId: string,) => {
+
+
+
+
+  return `/api/forum/posts/${postId}`
+}
+
+/**
+ * @summary Delete a thread and its replies as an administrator
+ */
+export const deleteForumThread = async (postId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteForumThreadUrl(postId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteForumThreadMutationKey = () => ['deleteForumThread'] as const;
+
+export const getDeleteForumThreadMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteForumThread>>, TError,DeleteForumThreadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteForumThread>>, TError,DeleteForumThreadMutationVariables, TContext> => {
+
+const mutationKey = getDeleteForumThreadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteForumThread>>, DeleteForumThreadMutationVariables> = (props) => {
+          const {postId} = props ?? {};
+
+          return  deleteForumThread(postId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteForumThreadMutationResult = NonNullable<Awaited<ReturnType<typeof deleteForumThread>>>
+
+    export type DeleteForumThreadMutationError = ErrorType<ErrorResponse>
+    export type DeleteForumThreadMutationVariables = {postId: string}
+
+    /**
+ * @summary Delete a thread and its replies as an administrator
+ */
+export const useDeleteForumThread = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteForumThread>>, TError,DeleteForumThreadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteForumThread>>,
+        TError,
+        DeleteForumThreadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteForumThreadMutationOptions(options));
+    }
+
 export const getCreateForumReplyUrl = (postId: string,) => {
 
 
@@ -639,5 +803,172 @@ export const useCreateForumReply = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getCreateForumReplyMutationOptions(options));
+    }
+
+export const getUpdateForumReplyUrl = (postId: string,
+    messageId: string,) => {
+
+
+
+
+  return `/api/forum/posts/${postId}/messages/${messageId}`
+}
+
+/**
+ * @summary Edit a reply as an administrator
+ */
+export const updateForumReply = async (postId: string,
+    messageId: string,
+    forumReplyInput: ForumReplyInput, options?: Parameters<typeof customFetch>[1]): Promise<ForumPostCreated> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ForumPostCreated>(getUpdateForumReplyUrl(postId,messageId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(forumReplyInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateForumReplyMutationKey = () => ['updateForumReply'] as const;
+
+export const getUpdateForumReplyMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateForumReply>>, TError,UpdateForumReplyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateForumReply>>, TError,UpdateForumReplyMutationVariables, TContext> => {
+
+const mutationKey = getUpdateForumReplyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateForumReply>>, UpdateForumReplyMutationVariables> = (props) => {
+          const {postId,messageId,data} = props ?? {};
+
+          return  updateForumReply(postId,messageId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateForumReplyMutationResult = NonNullable<Awaited<ReturnType<typeof updateForumReply>>>
+    export type UpdateForumReplyMutationBody = BodyType<ForumReplyInput>
+    export type UpdateForumReplyMutationError = ErrorType<ErrorResponse>
+    export type UpdateForumReplyMutationVariables = {postId: string;messageId: string;data: BodyType<ForumReplyInput>}
+
+    /**
+ * @summary Edit a reply as an administrator
+ */
+export const useUpdateForumReply = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateForumReply>>, TError,UpdateForumReplyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateForumReply>>,
+        TError,
+        UpdateForumReplyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateForumReplyMutationOptions(options));
+    }
+
+export const getDeleteForumReplyUrl = (postId: string,
+    messageId: string,) => {
+
+
+
+
+  return `/api/forum/posts/${postId}/messages/${messageId}`
+}
+
+/**
+ * @summary Delete a reply as an administrator
+ */
+export const deleteForumReply = async (postId: string,
+    messageId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteForumReplyUrl(postId,messageId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteForumReplyMutationKey = () => ['deleteForumReply'] as const;
+
+export const getDeleteForumReplyMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteForumReply>>, TError,DeleteForumReplyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteForumReply>>, TError,DeleteForumReplyMutationVariables, TContext> => {
+
+const mutationKey = getDeleteForumReplyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteForumReply>>, DeleteForumReplyMutationVariables> = (props) => {
+          const {postId,messageId} = props ?? {};
+
+          return  deleteForumReply(postId,messageId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteForumReplyMutationResult = NonNullable<Awaited<ReturnType<typeof deleteForumReply>>>
+
+    export type DeleteForumReplyMutationError = ErrorType<ErrorResponse>
+    export type DeleteForumReplyMutationVariables = {postId: string;messageId: string}
+
+    /**
+ * @summary Delete a reply as an administrator
+ */
+export const useDeleteForumReply = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteForumReply>>, TError,DeleteForumReplyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteForumReply>>,
+        TError,
+        DeleteForumReplyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteForumReplyMutationOptions(options));
     }
 
