@@ -1,5 +1,4 @@
 # kooky.ss — a paragraph of wildly styled text
-# Open /editor on the site and paste this in, or hit "Load example" after adding it
 
 {"The Curious Carnival of Words"}
 
@@ -14,11 +13,7 @@ bigtext(48, bold({"NOBODY COULD READ IT"}))
 color(char_pos*9, 255-char_pos*4, 120+char_pos*3, {"without squinting sideways"})
 bigtext(16, upper({"nope, not even then"}))
 
-color(180, 30, 200, italic({"It slithered through sentences,"}))
-color(30, 180, 60, bold({"cartwheeled over paragraphs,"}))
-rainbow({"and dove headfirst into a rainbow,"})
-
-underline({"emerging twice as dramatic"})
+underline({ bigtext(24, italic({"emerging twice as dramatic"})) })
 
 align(right, smalltext(12, {"(which is very dramatic for a word)"}))
 

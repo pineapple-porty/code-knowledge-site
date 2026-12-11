@@ -12,56 +12,45 @@ Run `npm run typecheck` to check TypeScript and `npm run build` to create a stat
 
 A SpecialScript document is plain text processed entirely in the browser. Nothing is stored on a server.
 
-- `{"text"}` — literal text shown on screen (curly braces at top level)
+- `{"text"}` — literal text shown on screen
 - `"text"` — plain string, also shown as-is
 - `'text {expr}'` — processed text: `{expr}` interpolates variables and math
-- `name(args, {"text"})` — function call; the **last argument** is always the text being styled; the other arguments control how it renders
+- `{ chunk chunk ... }` — visible text built from a mix of strings, nested calls, and variables
+- `name(args, TEXT)` — function call; the **last argument** is always the text being styled
 - `# comment` — everything from `#` to the end of the line is ignored
 - Expressions support `+ - * / ^` and parentheses, e.g. `bigtext((2+3)*9, {"text"})`
+- Variables: `$name = value` defines a global; use `{'{name}'}`-style interpolation or bare names in braces
+- `@VAR` reads a global as a per-call clone; `$VAR` as a shared constant
+- Nesting: `underline({ bigtext(45,{"hi"}) })` — outer styles apply over inner output
 
 Per-character variables (a function run on a list of characters executes once per character):
-
-- `char_pos` — index of the current character
-- `char` — the character itself
-- `char_code` — its character code
-- `total_chars` — length of the text
-
-Variable modifiers:
-
-- `@VAR` — reads global `VAR` as a per-call clone (a snapshot that only exists for that function call)
-- `$VAR` — reads global `VAR` as a shared, static constant
+`char_pos`, `char`, `char_code`, `total_chars`.
 
 Built-in globals: `R`, `G`, `B` (255 each), `PI`, `E`.
 
-Built-in functions:
+Built-in functions: `bigtext`, `smalltext`, `color`, `rainbow`, `bold`, `italic`, `underline`,
+`strikethrough`, `font`, `spacing`, `width`, `align`, `upper`, `lower`, `repeat`.
 
-| Function | Effect |
-| --- | --- |
-| `bigtext(size, TEXT)` / `smalltext(size, TEXT)` | font size in px |
-| `color(r, g, b, TEXT)` | per-character color; use `char_pos` for gradients/rainbows |
-| `rainbow(TEXT)` | per-character rainbow |
-| `bold(TEXT)`, `italic(TEXT)`, `underline(TEXT)`, `strikethrough(TEXT)` | styling |
-| `font(name, TEXT)` | font family |
-| `spacing(px, TEXT)` | letter spacing |
-| `align(left/center/right/justify, TEXT)` | block alignment (bare words work: `align(center, ...)`) |
-| `width(px, TEXT)` | max width block |
-| `upper(TEXT)` / `lower(TEXT)` | case |
-| `repeat(n, TEXT)` | repeats the text n times |
+### Nesting, variables, and the grammar
+
+- `{ ... }` is the universal visible-text container: it can hold literal strings, processed strings, nested calls, and variables, mixed freely: `{"score: " bigtext(45,{"BIG"}) " done"}`
+- Nesting: `underline({ bigtext(45,{"hi"}) })` applies the outer style over the inner output; per-character functions map over the flattened text
+- Variables: `$name = value` or `@name = value` defines a global; interpolate with `{'total: {name}'}` or use bare in braces: `{"n is " n}`. `@VAR` is a per-call clone, `$VAR` a shared constant
+- The full grammar, including syntax reserved for iterators, custom functions, libraries, animation, and conditionals, is in [docs/specialscript-grammar.md](docs/specialscript-grammar.md)
 
 Example:
 
 ```
 bigtext(45,{"this text is large"})
 color(char_pos*12, 100, 255, {"this is a rainbow"})
-align(center, bold({"centered and bold"}))
+underline({ bigtext(24,{"nested and underlined"}) })
+$cat = "Mr. Whiskers"
+{'this is a {cat} with styling'}
 ```
 
-Open `/editor` on the deployed site to write and download `.ss` files. A ready-made sample lives at `/example.ss`.
+Open `/editor` on the deployed site to write and download `.ss` files. Samples: `/example.ss` and `/kooky.ss`.
+The full grammar lives in [docs/specialscript-grammar.md](docs/specialscript-grammar.md).
 
 ## Deploying to Vercel
 
 Static-export Next.js app; Vercel supports it natively. Import the repo at https://vercel.com/new — no configuration needed.
-
-- `engines.node` requires Node 20.9+, matching Vercel's default runtime.
-- There is no `package-lock.json`, so Vercel runs `npm install` on build.
-- The Replit-specific settings in `next.config.ts` do not affect Vercel builds.

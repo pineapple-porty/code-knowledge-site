@@ -17,6 +17,14 @@ align(center, bold({"centered and bold"}))
 
 '5 * 4 = {5*4} and PI is about {@PI}'
 
+# variables can be defined and interpolated
+$cat = "Mr. Whiskers"
+{'this is a {cat} with styling'}
+
+# nesting: styles apply over styles
+bold({ bigtext(28,{"nested styling"}) })
+rainbow({ bigtext(24,{"rainbow over bold"}) })
+
 font("monospace", spacing(4,{"spaced out code"}))
 
 upper({"shout this"})
@@ -53,7 +61,8 @@ export default function EditorPage() {
       <h1 style={{ fontSize: "1.5rem", marginTop: 0 }}>SpecialScript editor</h1>
       <p style={{ color: "#444" }}>
         Write SpecialScript on the left, see it rendered live on the right, and download your work as a .ss file.
-        Nothing is stored anywhere; it all runs in your browser. <a href="/example.ss">Download the example file</a> or{" "}
+        Nothing is stored anywhere; it all runs in your browser. <a href="/example.ss">Download the example file</a>, read the{" "}
+        <a href="https://github.com/pineapple-porty/code-knowledge-site/blob/main/docs/specialscript-grammar.md">grammar</a>, or{" "}
         <a href="/">go back home</a>.
       </p>
       <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "center", marginBottom: "1rem" }}>
