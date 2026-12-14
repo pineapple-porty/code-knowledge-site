@@ -180,9 +180,18 @@ function Result({ code }: { code: string }) {
         ))}
       </div>
       {result.errors.length > 0 && (
-        <pre style={{ color: "#9e1313", fontSize: "0.75rem", whiteSpace: "pre-wrap", margin: "0.5rem 0 0" }}>
-          {result.errors.join("\n\n")}
-        </pre>
+        result.errors.length === 1 ? (
+          <pre style={{ color: "#9e1313", fontSize: "0.75rem", whiteSpace: "pre-wrap", margin: "0.5rem 0 0" }}>
+            {result.errors[0]}
+          </pre>
+        ) : (
+          <details open style={{ color: "#9e1313", fontSize: "0.75rem", margin: "0.5rem 0 0" }}>
+            <summary style={{ cursor: "pointer" }}>Errors ({result.errors.length})</summary>
+            {result.errors.map((error, i) => (
+              <pre key={i} style={{ whiteSpace: "pre-wrap" }}>{error}</pre>
+            ))}
+          </details>
+        )
       )}
       {result.warnings.length > 0 && (
         <div style={{ color: "#9a6b00", fontSize: "0.75rem", marginTop: "0.5rem" }}>

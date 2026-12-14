@@ -72,9 +72,18 @@ export default function SnccsEditorPage() {
         </div>
       </div>
       {result.errors.length > 0 && (
-        <pre style={{ marginTop: "1rem", color: "#9e1313", fontFamily: "monospace", fontSize: "0.75rem", whiteSpace: "pre-wrap" }}>
-          {result.errors.join("\n\n")}
-        </pre>
+        result.errors.length === 1 ? (
+          <pre style={{ marginTop: "1rem", color: "#9e1313", fontFamily: "monospace", fontSize: "0.75rem", whiteSpace: "pre-wrap" }}>
+            {result.errors[0]}
+          </pre>
+        ) : (
+          <details open style={{ marginTop: "1rem", color: "#9e1313", fontFamily: "monospace", fontSize: "0.75rem" }}>
+            <summary style={{ cursor: "pointer" }}>Errors ({result.errors.length})</summary>
+            {result.errors.map((error, i) => (
+              <pre key={i} style={{ whiteSpace: "pre-wrap" }}>{error}</pre>
+            ))}
+          </details>
+        )
       )}
       {result.warnings.length > 0 && (
         <div style={{ marginTop: "0.5rem", color: "#9a6b00", fontSize: "0.8rem" }}>

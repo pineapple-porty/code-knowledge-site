@@ -27,12 +27,37 @@ interface Ctx {
   charVars: Map<string, number | string>;
 }
 
-const err = (ctx: Ctx, line: number, col: number, msg: string) => {
+interface SourceRange {
+  startLine: number;
+  startCol: number;
+  endLine: number;
+  endCol: number;
+}
+
+function callRange(open: Tok | undefined, close: Tok | undefined): SourceRange | undefined {
+  if (!open || !close) return undefined;
+  return { startLine: open.line, startCol: open.col, endLine: close.line, endCol: close.col + close.value.length };
+}
+
+const err = (ctx: Ctx, line: number, col: number, msg: string, range?: SourceRange) => {
   const lines = ctx.src.split("\n");
-  const snippet = (lines[line - 1] ?? "").slice(0, 80);
-  ctx.errors.push(
-    `ERROR: in file ${ctx.file} at ln ${line} on ch ${col}\n\n|1  # Line number\n|${line}  ${snippet}\n|${line}  -----------------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n${msg}.`
-  );
+  const startLine = Math.max(1, range?.startLine ?? line);
+  const endLine = Math.max(startLine, range?.endLine ?? startLine);
+  const startCol = Math.max(1, range?.startCol ?? Math.max(1, col));
+  const endCol = Math.max(1, range?.endCol ?? startCol + 1);
+  const source = [];
+  for (let currentLine = startLine; currentLine <= endLine; currentLine++) {
+    const text = lines[currentLine - 1] ?? "";
+    const chars = Array.from(text);
+    const from = currentLine === startLine ? Math.min(startCol - 1, chars.length) : 0;
+    const to = currentLine === endLine ? Math.min(Math.max(from, endCol - 1), chars.length) : chars.length;
+    const spanLength = Math.max(1, to - from);
+    source.push(
+      `|${currentLine}  ${text}`,
+      `|${currentLine + 1}  ${"-".repeat(from)}${"~".repeat(spanLength)}${"-".repeat(Math.max(0, chars.length - to))}`
+    );
+  }
+  ctx.errors.push(`|1  # Line number\n${source.join("\n")}\n${msg}.`);
 };
 const warn = (ctx: Ctx, msg: string) => ctx.warnings.push("WARNING: " + msg);
 
@@ -145,14 +170,14 @@ function lookup(ctx: Ctx, name: string, line: number, col: number): Value {
   return bare; // bare word falls back to its own name as text
 }
 
-function callMath(ctx: Ctx, name: string, args: Value[], line: number, col: number): Value {
+function callMath(ctx: Ctx, name: string, args: Value[], line: number, col: number, range?: SourceRange): Value {
   const n = args.map(num);
   switch (name) {
     case "add": return n[0] + n[1];
     case "subtract": return n[0] - n[1];
     case "multiply": return n[0] * n[1];
-    case "divide": if (n[1] === 0) { err(ctx, line, col, "Division by zero"); return 0; } return n[0] / n[1];
-    case "modulo": if (n[1] === 0) { err(ctx, line, col, "Division by zero in modulo"); return 0; } return n[0] % n[1];
+    case "divide": if (n[1] === 0) { err(ctx, line, col, "Division by zero", range); return 0; } return n[0] / n[1];
+    case "modulo": if (n[1] === 0) { err(ctx, line, col, "Division by zero in modulo", range); return 0; } return n[0] % n[1];
     case "power": return Math.pow(n[0], n[1]);
     case "sqrt": return Math.sqrt(n[0]);
     case "abs": return Math.abs(n[0]);
@@ -221,7 +246,7 @@ function callMath(ctx: Ctx, name: string, args: Value[], line: number, col: numb
         a
       );
     }
-    case "complement": return callMath(ctx, "hueRotate", [args[0], 180], line, col);
+    case "complement": return callMath(ctx, "hueRotate", [args[0], 180], line, col, range);
     case "colorAlpha": {
       const [r, g, b] = hexToRgb(cssColor(args[0]) ?? "#000000");
       return rgbToHex(r, g, b, n[1]);
@@ -344,6 +369,7 @@ class ExprParser {
     if (t.type === "IDENT") {
       this.pos++;
       if (this.peek()?.type === "OP" && this.peek().value === "(") {
+        const open = this.peek();
         this.pos++;
         const args: Value[] = [];
         while (this.peek() && this.peek().value !== ")") {
@@ -351,8 +377,9 @@ class ExprParser {
           args.push(this.parseExpr(line));
           if (this.peek()?.value === ",") this.pos++;
         }
+        const close = this.peek();
         if (this.peek()?.value === ")") this.pos++;
-        return callMath(this.ctx, t.value, args, line, t.col);
+        return callMath(this.ctx, t.value, args, line, t.col, callRange(open, close));
       }
       return lookup(this.ctx, t.value, line, t.col);
     }
@@ -634,6 +661,19 @@ function execStatement(ctx: Ctx, toks: Tok[], line: number, emit = false) {
 }
 
 function execCall(ctx: Ctx, argToks: Tok[], name: string, line: number, col: number, emit = false) {
+  let callDepth = 0;
+  let callClose: Tok | undefined;
+  for (const token of argToks) {
+    if (token.type === "OP" && token.value === "(") callDepth++;
+    else if (token.type === "OP" && token.value === ")") {
+      callDepth--;
+      if (callDepth === 0) {
+        callClose = token;
+        break;
+      }
+    }
+  }
+  const range = callRange(argToks[0], callClose);
   // split top-level args by commas; argToks[0] is the call's opening paren
   const argTokLists: Tok[][] = [];
   const rawArgs: string[] = [];
@@ -695,9 +735,9 @@ function execCall(ctx: Ctx, argToks: Tok[], name: string, line: number, col: num
 
   if (name === "warning") { warn(ctx, str(valueArgs[0])); return; }
   if (name === "debug") { ctx.segments.push({ text: "[debug] " + str(valueArgs[0]), style: { color: "#888", fontFamily: "monospace", fontSize: "0.8rem" } }); return; }
-  if (name === "assert") { if (!bool(valueArgs[0])) err(ctx, line, col, "Assertion failed: " + str(valueArgs[1])); return; }
-  if (name === "error") { err(ctx, line, col, str(valueArgs[0])); return; }
-  if (name === "set") { const n = str(valueArgs[0]); const v = ctx.vars.get(n); if (v && v.mutable) v.value = valueArgs[1]; else err(ctx, line, col, "set: variable '" + n + "' is not mutable"); return; }
+  if (name === "assert") { if (!bool(valueArgs[0])) err(ctx, line, col, "Assertion failed: " + str(valueArgs[1]), range); return; }
+  if (name === "error") { err(ctx, line, col, str(valueArgs[0]), range); return; }
+  if (name === "set") { const n = str(valueArgs[0]); const v = ctx.vars.get(n); if (v && v.mutable) v.value = valueArgs[1]; else err(ctx, line, col, "set: variable '" + n + "' is not mutable", range); return; }
   if (name === "unset") { ctx.vars.delete(str(valueArgs[0])); return; }
   if (name === "output" || name === "render") { if (contentRaw !== null) { const segs = execContent(ctx, contentRaw, line); for (const s of segs) ctx.segments.push(s); } return; }
   if (name === "flush" || name === "clear" || name === "stop" || name === "skip") return;
@@ -736,9 +776,9 @@ function execCall(ctx: Ctx, argToks: Tok[], name: string, line: number, col: num
   }
 
   // pure/command function: compute the value; inside content the value becomes text
-  const v = callMath(ctx, name, valueArgs, line, col);
+  const v = callMath(ctx, name, valueArgs, line, col, range);
   if (v === (undefined as unknown as Value)) {
-    err(ctx, line, col, "Unknown function '" + name + "'");
+    err(ctx, line, col, "Unknown function '" + name + "'", range);
     return;
   }
   if (emit && (typeof v === "string" || isColor(v) || typeof v === "boolean")) {
