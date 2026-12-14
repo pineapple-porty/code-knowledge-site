@@ -15,12 +15,12 @@ Run `npm run typecheck` to check TypeScript and `npm run build` to create a stat
 
 [SNCCS v0.2](docs/snccs-spec.md) is a rendering DSL: functions take renderable content `{"..."}` as their final
 argument, variables are declared with `let`/`const` with automatic type inference, formatted strings use
-`’’…<name>…’’`, and every implementation tier provides the identical standard mathematical function set.
+`''…<name>…''`, and every implementation tier provides the identical standard mathematical function set.
 
 ```
 bold(900, {"Hello"})
 let X = 5
-color(#1565c0, {’’X is <X>’’})
+color(#1565c0, {''X is <X>''})
 iterator(12, 2, "num", {"growing"})
 ```
 

@@ -49,7 +49,7 @@ Functions use parentheses and comma-separated arguments: `functionName(argument1
 Two string forms:
 
 - **Literal strings** use ordinary double quotes or typographic double quotes; both are equivalent (`"Hello"`, `“Hello”`). Literal strings are never variable-substituted, but may be styled by the operation processing them.
-- **Formatted strings** use single typographic quotation marks: `’’Hello <name>’’`. They support variable substitution with `<name>` and the formatting options provided by Bash printf. A runtime must treat formatted strings as formatted values, not ordinary literals.
+- **Formatted strings** use doubled apostrophes: `''Hello <name>''` (the curly form `’’Hello <name>’’` is accepted as an equivalent delimiter). They support variable substitution with `<name>` and the formatting options provided by Bash printf. A runtime must treat formatted strings as formatted values, not ordinary literals.
 
 ## 2.6 Whitespace and newlines
 Whitespace and newlines are part of the source text. The runtime must preserve meaningful text content and the source's intended text structure; exact visual treatment depends on the backend.
@@ -305,7 +305,7 @@ Version 0.2 establishes: the updated function-call syntax; the distinction betwe
 
 # 18. Final Standard Requirements
 An implementation claiming SNCCS V0.2 support must:
-1. recognize {} as renderable content; 2. use the final-argument convention; 3. recognize both "" and “” as equivalent literal-string delimiters; 4. recognize ’’ as the formatted-string delimiter; 5. render text outside function calls without SNCCS styling; 6. distinguish styling, command, structural, and utility operations; 7. handle rendering internally; 8. support automatic variable type inference; 9. support persistent main variables; 10. support temporary mutable copies through @; 11. support temporary immutable copies through $; 12. discard temporary copies after their owning call; 13. permit deep copying; 14. provide character-level processing for renderable content; 15. support internal processing and bootstrapping where required; 16. implement the complete standard mathematical function set in every tier; 17. follow the error-handling requirements; 18. identify its tier and supported capabilities; 19. preserve the meaning of standard SNCCS source across rendering backends; 20. implement the functions required by its declared tier.
+1. recognize {} as renderable content; 2. use the final-argument convention; 3. recognize both "" and “” as equivalent literal-string delimiters; 4. recognize ''’ as the formatted-string delimiter; 5. render text outside function calls without SNCCS styling; 6. distinguish styling, command, structural, and utility operations; 7. handle rendering internally; 8. support automatic variable type inference; 9. support persistent main variables; 10. support temporary mutable copies through @; 11. support temporary immutable copies through $; 12. discard temporary copies after their owning call; 13. permit deep copying; 14. provide character-level processing for renderable content; 15. support internal processing and bootstrapping where required; 16. implement the complete standard mathematical function set in every tier; 17. follow the error-handling requirements; 18. identify its tier and supported capabilities; 19. preserve the meaning of standard SNCCS source across rendering backends; 20. implement the functions required by its declared tier.
 
 **End of SNCCS V0.2 Specification.**
 
