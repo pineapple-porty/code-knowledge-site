@@ -102,8 +102,9 @@ function tokenize(src: string): Tok[] {
       if (cm) { const l = line, c = col; push("COLOR", cm[0], l, c); adv(cm[0]); continue; }
       adv(ch); continue;
     }
-    if (ch === "\u2019" && src[i + 1] === "\u2019") { // formatted string with single curly quotes
-      const end = src.indexOf("\u2019\u2019", i + 2);
+    if ((ch === "'" || ch === "\u2019") && src[i + 1] === ch) { // formatted string: ''...'' (straight) or curly ’’...’’
+      const q = ch + ch;
+      const end = src.indexOf(q, i + 2);
       const l = line, c = col;
       if (end < 0) { push("FSTRING", src.slice(i + 2)); adv(src.slice(i)); continue; }
       push("FSTRING", src.slice(i + 2, end), l, c); adv(src.slice(i, end + 2)); continue;
@@ -121,7 +122,7 @@ function tokenize(src: string): Tok[] {
       while (j < src.length) {
         const cj = src[j];
         if (cj === '"' || cj === "\u201c") { const e = src.indexOf(cj === '"' ? '"' : "\u201d", j + 1); j = e < 0 ? src.length : e + 1; continue; }
-        if (cj === "\u2019" && src[j + 1] === "\u2019") { const e = src.indexOf("\u2019\u2019", j + 2); j = e < 0 ? src.length : e + 2; continue; }
+        if ((cj === "'" || cj === "\u2019") && src[j + 1] === cj) { const e = src.indexOf(cj + cj, j + 2); j = e < 0 ? src.length : e + 2; continue; }
         if (cj === "{") depth++;
         else if (cj === "}") { depth--; if (depth === 0) break; }
         j++;
@@ -644,9 +645,9 @@ function execStatement(ctx: Ctx, toks: Tok[], line: number, emit = false) {
   if (first.type === "STRING" || first.type === "FSTRING") {
     // reconstruct the exact source text so punctuation and spacing survive
     let t = rawSlice(ctx, toks).trim();
-    const hasF = t.includes("\u2019\u2019");
+    const hasF = t.includes("''") || t.includes("\u2019\u2019");
     if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("\u201c") && t.endsWith("\u201d"))) t = t.slice(1, -1);
-    if (hasF) t = t.replace(/\u2019\u2019([^\u2019]*)\u2019\u2019/g, (_, inner) => formatString(ctx, inner, line));
+    if (hasF) t = t.replace(/(?:''|\u2019\u2019)([^'\u2019]*)(?:''|\u2019\u2019)/g, (_, inner) => formatString(ctx, inner, line));
     if (t) ctx.segments.push({ text: t, style: {} });
     return;
   }
