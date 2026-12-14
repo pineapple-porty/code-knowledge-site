@@ -31,7 +31,7 @@ const err = (ctx: Ctx, line: number, col: number, msg: string) => {
   const lines = ctx.src.split("\n");
   const snippet = (lines[line - 1] ?? "").slice(0, 80);
   ctx.errors.push(
-    `ERROR: in file ${ctx.file} at ln ${line} on ch ${col}\n\n|1  # Line number\n|${line}  ${snippet}\n|${line}  -----------------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n${msg}.`
+    \`ERROR: in file \${ctx.file} at ln \${line} on ch \${col}\n\n|1  # Line number\n|\${line}  \${snippet}\n|\${line}  -----------------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n\${msg}.\`
   );
 };
 const warn = (ctx: Ctx, msg: string) => ctx.warnings.push("WARNING: " + msg);
@@ -77,7 +77,7 @@ function tokenize(src: string): Tok[] {
       if (cm) { const l = line, c = col; push("COLOR", cm[0], l, c); adv(cm[0]); continue; }
       adv(ch); continue;
     }
-    if (ch === "’" && src[i + 1] === "’") { // formatted string ’’...’’
+    if (ch === "\u2019" && src[i + 1] === "\u2019") { // formatted string with single curly quotes
       const end = src.indexOf("\u2019\u2019", i + 2);
       const l = line, c = col;
       if (end < 0) { push("FSTRING", src.slice(i + 2)); adv(src.slice(i)); continue; }
@@ -96,6 +96,7 @@ function tokenize(src: string): Tok[] {
       while (j < src.length) {
         const cj = src[j];
         if (cj === '"' || cj === "\u201c") { const e = src.indexOf(cj === '"' ? '"' : "\u201d", j + 1); j = e < 0 ? src.length : e + 1; continue; }
+        if (cj === "\u2019" && src[j + 1] === "\u2019") { const e = src.indexOf("\u2019\u2019", j + 2); j = e < 0 ? src.length : e + 2; continue; }
         if (cj === "{") depth++;
         else if (cj === "}") { depth--; if (depth === 0) break; }
         j++;
@@ -127,7 +128,7 @@ function tokenize(src: string): Tok[] {
 
 const num = (v: Value): number => (typeof v === "number" ? v : typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "string" ? parseFloat(v) || 0 : 0);
 const str = (v: Value): string => (v === null ? "" : isColor(v) ? v.__color : typeof v === "object" ? JSON.stringify(v) : String(v));
-const bool = (v: Value): boolean => !(v === false || v === null || v === 0 || v === "" );
+const bool = (v: Value): boolean => !(v === false || v === null || v === 0 || v === "");
 
 function lookup(ctx: Ctx, name: string, line: number, col: number): Value {
   const bare = name.replace(/^[@$]/, "");
@@ -295,6 +296,11 @@ class ExprParser {
     let left = this.parsePower(line);
     while (this.peek() && this.peek().type === "OP" && ["*", "/", "%"].includes(this.peek().value)) {
       const op = this.toks[this.pos++].value;
+      if (op === "%") {
+        const nx = this.peek();
+        // a trailing % with no right operand is a percent literal (e.g. hsl(120, 60%, 40%))
+        if (!nx || (nx.type === "OP" && [")", ",", "]"].includes(nx.value))) { left = num(left) / 100; continue; }
+      }
       const right = this.parsePower(line);
       if (op === "*") left = num(left) * num(right);
       else if (op === "/") left = callMath(this.ctx, "divide", [left, right], line, 0);
@@ -322,6 +328,7 @@ class ExprParser {
     }
     if (t.type === "NUMBER") { this.pos++; return parseFloat(t.value); }
     if (t.type === "COLOR") { this.pos++; return { __color: t.value }; }
+    if (t.type === "CONTENT") { this.pos++; return contentText(t.value); }
     if (t.type === "OP" && t.value === "[") {
       this.pos++;
       const arr: Value[] = [];
@@ -340,13 +347,11 @@ class ExprParser {
         this.pos++;
         const args: Value[] = [];
         while (this.peek() && this.peek().value !== ")") {
-          if (this.peek().type === "CONTENT") { args.push(this.toks[this.pos++].value); continue; }
+          if (this.peek().type === "CONTENT") { args.push(contentText(this.toks[this.pos++].value)); continue; }
           args.push(this.parseExpr(line));
           if (this.peek()?.value === ",") this.pos++;
         }
         if (this.peek()?.value === ")") this.pos++;
-        if (PURE.has(t.value)) return callMath(this.ctx, t.value, args, line, t.col);
-        // side-effectful calls allowed in expressions for command ops
         return callMath(this.ctx, t.value, args, line, t.col);
       }
       return lookup(this.ctx, t.value, line, t.col);
@@ -363,8 +368,6 @@ function formatString(ctx: Ctx, raw: string, line: number): string {
     const v = ctx.vars.get(n);
     return v ? str(v.value) : lookup(ctx, n, line, 0) as string;
   });
-  // Bash-printf-style %s / %d / %f using declared variables in order is out of scope
-  // without an argument list; leave % literally.
   return out;
 }
 
@@ -372,8 +375,32 @@ function formatString(ctx: Ctx, raw: string, line: number): string {
 
 function contentText(raw: string): string {
   let t = raw.trim();
+  if (t.startsWith("{") && t.endsWith("}")) t = t.slice(1, -1).trim();
   if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("\u201c") && t.endsWith("\u201d"))) t = t.slice(1, -1);
   return t;
+}
+
+// reconstruct exact source text for a token run (preserves punctuation and spacing)
+function rawSlice(ctx: Ctx, toks: Tok[]): string {
+  const lines = ctx.src.split("\n");
+  const first = toks[0], last = toks[toks.length - 1];
+  if (first.line === last.line) {
+    return (lines[first.line - 1] ?? "").slice(first.col - 1, last.col - 1 + last.value.length);
+  }
+  let out = (lines[first.line - 1] ?? "").slice(first.col - 1);
+  for (let l = first.line + 1; l < last.line; l++) out += "\n" + (lines[l - 1] ?? "");
+  out += "\n" + (lines[last.line - 1] ?? "").slice(0, last.col - 1 + last.value.length);
+  return out;
+}
+
+// whole remaining line(s) for bare text statements (keeps trailing punctuation)
+function bareSlice(ctx: Ctx, toks: Tok[]): string {
+  const lines = ctx.src.split("\n");
+  const first = toks[0], last = toks[toks.length - 1];
+  if (first.line === last.line) return (lines[first.line - 1] ?? "").slice(first.col - 1);
+  let out = (lines[first.line - 1] ?? "").slice(first.col - 1);
+  for (let l = first.line + 1; l <= last.line; l++) out += "\n" + (lines[l - 1] ?? "");
+  return out;
 }
 
 const PER_CHAR = new Set(["color", "rgbColor", "fontSize", "letterSpacing", "rotate", "opacity", "boldWeight"]);
@@ -417,23 +444,23 @@ function applyStyle(name: string, args: Value[], rawArgs: string[]): PendingStyl
     case "decorationColor": { const c = cssColor(a[0]); if (c) css.textDecorationColor = c; return { css }; }
     case "decorationStyle": css.textDecorationStyle = str(a[0]); return { css };
     case "color": {
-      if (a.length >= 3 && !cssColor(a[0])) { css.color = `rgb(${Math.round(num(a[0]))},${Math.round(num(a[1]))},${Math.round(num(a[2]))})`; return { css }; }
+      if (a.length >= 3 && !cssColor(a[0])) { css.color = "rgb(" + Math.round(num(a[0])) + "," + Math.round(num(a[1])) + "," + Math.round(num(a[2])) + ")"; return { css }; }
       const c = cssColor(a[0]); if (c) css.color = c; return { css };
     }
     case "background": { const c = cssColor(a[0]); if (c) css.background = c; return { css }; }
     case "opacity": css.opacity = num(a[0]); return { css };
-    case "brightness": css.filter = `brightness(${num(a[0])})`; return { css };
-    case "contrast": css.filter = `contrast(${num(a[0])})`; return { css };
-    case "saturation": css.filter = `saturate(${num(a[0])})`; return { css };
-    case "textShadow": css.textShadow = `${num(a[0])}px ${num(a[1])}px ${num(a[2])}px ${cssColor(a[3]) ?? "#000"}`; return { css };
-    case "glow": css.textShadow = `0 0 ${Math.round(num(a[1]) * 10)}px ${cssColor(a[0]) ?? "#fff"}`; return { css };
+    case "brightness": css.filter = "brightness(" + num(a[0]) + ")"; return { css };
+    case "contrast": css.filter = "contrast(" + num(a[0]) + ")"; return { css };
+    case "saturation": css.filter = "saturate(" + num(a[0]) + ")"; return { css };
+    case "textShadow": css.textShadow = num(a[0]) + "px " + num(a[1]) + "px " + num(a[2]) + "px " + (cssColor(a[3]) ?? "#000"); return { css };
+    case "glow": css.textShadow = "0 0 " + Math.round(num(a[1]) * 10) + "px " + (cssColor(a[0]) ?? "#fff"); return { css };
     case "gradient": {
       const cols = (Array.isArray(a[0]) ? a[0] : a).map((c) => cssColor(c)).filter(Boolean);
       const deg = num(a[1] ?? 90);
-      if (cols.length >= 2) css.backgroundImage = `linear-gradient(${deg}deg, ${cols.join(", ")})`;
+      if (cols.length >= 2) css.backgroundImage = "linear-gradient(" + deg + "deg, " + cols.join(", ") + ")";
       return { css };
     }
-    case "blur": css.filter = `blur(${num(a[0])}px)`; return { css };
+    case "blur": css.filter = "blur(" + num(a[0]) + "px)"; return { css };
     case "invert": css.filter = "invert(1)"; return { css };
     case "filter": css.filter = str(a[0]); return { css };
     case "blendMode": css.mixBlendMode = str(a[0] as string); return { css };
@@ -447,8 +474,8 @@ function applyStyle(name: string, args: Value[], rawArgs: string[]): PendingStyl
     case "wordBreak": css.wordBreak = str(a[0]); return { css };
     case "hyphens": css.hyphens = str(a[0]); return { css };
     case "textOverflow": css.textOverflow = str(a[0]); return { css };
-    case "margin": css.margin = `${num(a[0])}px ${num(a[1])}px ${num(a[2])}px ${num(a[3])}px`; css.display = "inline-block"; return { css };
-    case "padding": css.padding = `${num(a[0])}px ${num(a[1])}px ${num(a[2])}px ${num(a[3])}px`; css.display = "inline-block"; return { css };
+    case "margin": css.margin = num(a[0]) + "px " + num(a[1]) + "px " + num(a[2]) + "px " + num(a[3]) + "px"; css.display = "inline-block"; return { css };
+    case "padding": css.padding = num(a[0]) + "px " + num(a[1]) + "px " + num(a[2]) + "px " + num(a[3]) + "px"; css.display = "inline-block"; return { css };
     case "width": css.display = "inline-block"; css.width = num(a[0]) + "px"; return { css };
     case "height": css.display = "inline-block"; css.height = num(a[0]) + "px"; return { css };
     case "minWidth": css.minWidth = num(a[0]) + "px"; return { css };
@@ -456,58 +483,107 @@ function applyStyle(name: string, args: Value[], rawArgs: string[]): PendingStyl
     case "minHeight": css.minHeight = num(a[0]) + "px"; return { css };
     case "maxHeight": css.maxHeight = num(a[0]) + "px"; return { css };
     case "offset": css.position = "relative"; css.left = num(a[0]) + "px"; css.top = num(a[1]) + "px"; return { css };
-    case "translate": css.transform = `translate(${num(a[0])}px, ${num(a[1])}px)`; css.display = "inline-block"; return { css };
-    case "rotate": css.transform = `rotate(${num(a[0])}deg)`; css.display = "inline-block"; return { css };
-    case "scale": css.transform = `scale(${num(a[0])}, ${num(a[1] ?? a[0])})`; css.display = "inline-block"; return { css };
-    case "skew": css.transform = `skew(${num(a[0])}deg, ${num(a[1] ?? 0)}deg)`; css.display = "inline-block"; return { css };
+    case "translate": css.transform = "translate(" + num(a[0]) + "px, " + num(a[1]) + "px)"; css.display = "inline-block"; return { css };
+    case "rotate": css.transform = "rotate(" + num(a[0]) + "deg)"; css.display = "inline-block"; return { css };
+    case "scale": css.transform = "scale(" + num(a[0]) + ", " + num(a[1] ?? a[0]) + ")"; css.display = "inline-block"; return { css };
+    case "skew": css.transform = "skew(" + num(a[0]) + "deg, " + num(a[1] ?? 0) + "deg)"; css.display = "inline-block"; return { css };
     case "zIndex": css.position = "relative"; css.zIndex = Math.round(num(a[0])); return { css };
     case "position": css.position = str(a[0]); return { css };
     case "display": css.display = str(a[0]); return { css };
     case "overflow": css.overflow = str(a[0]); return { css };
     case "verticalAlign": css.verticalAlign = str(a[0]); return { css };
     case "writingMode": css.writingMode = str(a[0]); return { css };
-    case "outline": css.outline = `${num(a[0])}px solid ${cssColor(a[1]) ?? "#000"}`; return { css };
-    case "textStroke": css.WebkitTextStroke = `${num(a[0])}px ${cssColor(a[1]) ?? "#000"}`; return { css };
+    case "outline": css.outline = num(a[0]) + "px solid " + (cssColor(a[1]) ?? "#000"); return { css };
+    case "textStroke": css.WebkitTextStroke = num(a[0]) + "px " + (cssColor(a[1]) ?? "#000"); return { css };
     case "animationDuration": css.transitionDuration = num(a[0]) + "ms"; return { css };
     case "animationDelay": css.transitionDelay = num(a[0]) + "ms"; return { css };
-    case "animate": css.transition = `${str(a[0])} ${num(a[3])}ms ease`; return { css };
-    case "transition": css.transition = `${str(a[0])} ${num(a[1])}ms ${str(a[2] ?? "ease")}`; return { css };
+    case "animate": css.transition = str(a[0]) + " " + num(a[3]) + "ms ease"; return { css };
+    case "transition": css.transition = str(a[0]) + " " + num(a[1]) + "ms " + str(a[2] ?? "ease"); return { css };
     default: return null;
   }
 }
 
-function mergeStyle(base: Record<string, string | number>, over: Record<string, string | number>) {
-  return { ...base, ...over };
-}
-
-function renderContent(ctx: Ctx, raw: string, style: Record<string, string | number>, line: number, col: number) {
-  const text = contentText(raw);
-  ctx.segments.push({ text, style: { ...style } });
+// render the inside of a content block as a sub-program (nested calls, strings, declarations)
+function execContent(ctx: Ctx, raw: string, line: number): Segment[] {
+  const child: Ctx = {
+    vars: ctx.vars,
+    segments: [],
+    errors: ctx.errors,
+    warnings: ctx.warnings,
+    src: raw,
+    file: ctx.file,
+    charVars: new Map(ctx.charVars),
+  };
+  const toks = tokenize(raw);
+  let cur: Tok[] = [];
+  let depth = 0;
+  let stmtLine = toks.length ? toks[0].line : 1;
+  for (const t of toks) {
+    if (cur.length === 0) stmtLine = t.line;
+    if (t.type === "OP" && (t.value === "(" || t.value === "[")) depth++;
+    if (t.type === "OP" && (t.value === ")" || t.value === "]")) depth--;
+    if (t.type === "NEWLINE" && depth <= 0) {
+      execStatement(child, cur, stmtLine, true);
+      cur = [];
+      depth = 0;
+      continue;
+    }
+    cur.push(t);
+  }
+  if (cur.length) execStatement(child, cur, stmtLine, true);
+  return child.segments;
 }
 
 function renderStructural(ctx: Ctx, name: string, args: Value[], rawArgs: string[], style: Record<string, string | number>, line: number, col: number) {
   switch (name) {
     case "newline": ctx.segments.push({ text: "\n", style: { whiteSpace: "pre-wrap", ...style } }); return true;
     case "tab": ctx.segments.push({ text: "\t", style: { whiteSpace: "pre-wrap", ...style } }); return true;
-    case "divider": ctx.segments.push({ text: "\n\u2500".repeat(1) + "\u2500".repeat(Math.round(num(args[0]) / 2 || 30)), style: { color: cssColor(args[1]) ?? "#999", ...style } }); return true;
+    case "divider": ctx.segments.push({ text: "\n\u2500" + "\u2500".repeat(Math.round(num(args[0]) / 2 || 30)), style: { color: cssColor(args[1]) ?? "#999", ...style } }); return true;
     case "quote": ctx.segments.push({ text: contentText(rawArgs[rawArgs.length - 1] ?? ""), style: { borderLeft: "3px solid #999", paddingLeft: "0.75rem", display: "block", fontStyle: "italic", ...style } }); return true;
     case "code": ctx.segments.push({ text: str(args[0]), style: { fontFamily: "monospace", background: "#f4f4f4", padding: "0.5rem", display: "block", whiteSpace: "pre-wrap", ...style } }); return true;
     case "inlineCode": ctx.segments.push({ text: str(args[0]), style: { fontFamily: "monospace", background: "#f4f4f4", padding: "0 0.25rem", ...style } }); return true;
     case "paragraph": case "block": case "group": case "span": case "scope":
       ctx.segments.push({ text: contentText(rawArgs[rawArgs.length - 1] ?? ""), style: { display: name === "span" || name === "group" ? "inline" : "block", ...style } });
       return true;
-    case "list": {
-      const items = Array.isArray(args[0]) ? (args[0] as Value[]) : args;
-      for (const it of items) ctx.segments.push({ text: "\n\u2022 " + str(it), style });
-      return true;
-    }
     default: return false;
+  }
+}
+
+// split top-level commas outside any () or []
+function splitTop(s: string): string[] {
+  const parts: string[] = [];
+  let depth = 0, cur = "";
+  for (const ch of s) {
+    if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth--;
+    if (ch === "," && depth === 0) { parts.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+
+// list([item, item, ...]) or list(item, item, ...): render each item as content, bulleted
+function renderList(ctx: Ctx, rawArgs: string[], line: number) {
+  let itemRaws: string[] = [];
+  if (rawArgs.length === 1) {
+    const joined = rawArgs[0].trim();
+    const m = /^\[(.*)\]$/s.exec(joined);
+    itemRaws = m ? splitTop(m[1]) : [joined];
+  } else itemRaws = rawArgs;
+  for (const item of itemRaws) {
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const segs = execContent(ctx, trimmed, line);
+    if (segs.length === 0) continue;
+    segs[0] = { ...segs[0], text: "\n\u2022 " + segs[0].text };
+    for (const s of segs) ctx.segments.push(s);
   }
 }
 
 // ---------- statement execution ----------
 
-function execStatement(ctx: Ctx, toks: Tok[], line: number) {
+function execStatement(ctx: Ctx, toks: Tok[], line: number, emit = false) {
   if (toks.length === 0) return;
   const first = toks[0];
   // let / const declaration
@@ -531,58 +607,63 @@ function execStatement(ctx: Ctx, toks: Tok[], line: number) {
     return;
   }
   if (first.type === "IDENT" && toks[1]?.value === "(") {
-    execCall(ctx, toks.slice(1), first.value, line, first.col);
+    execCall(ctx, toks.slice(1), first.value, line, first.col, emit);
     return;
   }
   if (first.type === "STRING" || first.type === "FSTRING") {
-    for (const t of toks) {
-      if (t.type === "STRING") ctx.segments.push({ text: t.value, style: {} });
-      else if (t.type === "FSTRING") ctx.segments.push({ text: formatString(ctx, t.value, line), style: {} });
-      else if (t.type === "IDENT" && toks.indexOf(t) > 0) {
-        // bare text words between strings
-        ctx.segments.push({ text: t.value, style: {} });
-      }
-    }
+    // reconstruct the exact source text so punctuation and spacing survive
+    let t = rawSlice(ctx, toks).trim();
+    const hasF = t.includes("\u2019\u2019");
+    if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("\u201c") && t.endsWith("\u201d"))) t = t.slice(1, -1);
+    if (hasF) t = t.replace(/\u2019\u2019([^\u2019]*)\u2019\u2019/g, (_, inner) => formatString(ctx, inner, line));
+    if (t) ctx.segments.push({ text: t, style: {} });
     return;
   }
   if (first.type === "CONTENT") {
-    ctx.segments.push({ text: contentText(first.value), style: {} });
+    const segs = execContent(ctx, first.value, line);
+    for (const s of segs) ctx.segments.push(s);
     return;
   }
-  // bare text line
-  const text = toks.map((t) => t.value).join("");
+  // bare text line: keep the full source line, punctuation included
+  const text = bareSlice(ctx, toks);
   if (text.trim()) ctx.segments.push({ text, style: {} });
 }
 
-function execCall(ctx: Ctx, argToks: Tok[], name: string, line: number, col: number) {
-  // split top-level args by commas
-  const rawArgs: string[] = [];
+function execCall(ctx: Ctx, argToks: Tok[], name: string, line: number, col: number, emit = false) {
+  // split top-level args by commas; argToks[0] is the call's opening paren
   const argTokLists: Tok[][] = [];
+  const rawArgs: string[] = [];
   let cur: Tok[] = [];
-  let depth = 0;
+  let depth = 1;
   for (let i = 1; i < argToks.length; i++) {
     const t = argToks[i];
-    if (t.value === "(" && t.type === "OP") depth++;
-    if (t.value === ")" && t.type === "OP") { depth--; if (depth < 0) break; }
-    if (t.value === "," && t.type === "OP" && depth === 0) { rawArgs.push(cur.map((x) => x.value).join(" ")); argTokLists.push(cur); cur = []; continue; }
+    if (t.type === "OP" && (t.value === "(" || t.value === "[")) depth++;
+    else if (t.type === "OP" && t.value === ")") { depth--; if (depth <= 0) break; }
+    else if (t.type === "OP" && t.value === "]") depth--;
+    if (t.type === "OP" && t.value === "," && depth === 1) {
+      if (cur.length) { argTokLists.push(cur); rawArgs.push(rawSlice(ctx, cur)); }
+      cur = [];
+      continue;
+    }
     cur.push(t);
   }
-  if (cur.length) { rawArgs.push(cur.map((x) => x.value).join(" ")); argTokLists.push(cur); }
+  if (cur.length) { argTokLists.push(cur); rawArgs.push(rawSlice(ctx, cur)); }
 
-  // structural first (uses raw content)
-  if (renderStructural(ctx, name, [], rawArgs, {}, line, col)) return;
+  if (name === "list") { renderList(ctx, rawArgs, line); return; }
 
-  // evaluate args; last CONTENT arg is the content
-  const contentRaw = rawArgs.length && argTokLists[argTokLists.length - 1].some((t) => t.type === "CONTENT")
-    ? argTokLists[argTokLists.length - 1].filter((t) => t.type === "CONTENT").map((t) => t.value).join(" ")
-    : null;
+  // evaluate args; a lone {...} arg is content text, the last content arg is THE content
   const valueArgs: Value[] = [];
   for (let i = 0; i < argTokLists.length; i++) {
-    const isContent = i === argTokLists.length - 1 && contentRaw !== null;
-    if (isContent) { valueArgs.push(contentText(contentRaw!)); continue; }
-    const p = new ExprParser(argTokLists[i], ctx);
+    const tl = argTokLists[i];
+    if (tl.length === 1 && tl[0].type === "CONTENT") { valueArgs.push(contentText(tl[0].value)); continue; }
+    const p = new ExprParser(tl, ctx);
     valueArgs.push(p.parseExpr(line));
   }
+  const lastList = argTokLists[argTokLists.length - 1];
+  const contentRaw = lastList && lastList.some((t) => t.type === "CONTENT") ? rawArgs[rawArgs.length - 1] : null;
+
+  // structural operations organize content directly
+  if (renderStructural(ctx, name, valueArgs, rawArgs, {}, line, col)) return;
 
   if (name === "iterator") {
     // iterator(start, step, symbol, content): per-char with symbol bound
@@ -614,46 +695,50 @@ function execCall(ctx: Ctx, argToks: Tok[], name: string, line: number, col: num
   if (name === "error") { err(ctx, line, col, str(valueArgs[0])); return; }
   if (name === "set") { const n = str(valueArgs[0]); const v = ctx.vars.get(n); if (v && v.mutable) v.value = valueArgs[1]; else err(ctx, line, col, "set: variable '" + n + "' is not mutable"); return; }
   if (name === "unset") { ctx.vars.delete(str(valueArgs[0])); return; }
-  if (name === "output" || name === "render") { if (contentRaw !== null) renderContent(ctx, contentRaw, {}, line, col); return; }
+  if (name === "output" || name === "render") { if (contentRaw !== null) { const segs = execContent(ctx, contentRaw, line); for (const s of segs) ctx.segments.push(s); } return; }
   if (name === "flush" || name === "clear" || name === "stop" || name === "skip") return;
-  if (name === "capabilities") return;
-  if (name === "isSupported") return;
-  if (name === "noise") return;
+  if (name === "capabilities" || name === "isSupported" || name === "noise") return;
 
-  // styling function with content
+  // styling function with content: render the content as a sub-program, then style it
   if (contentRaw !== null) {
     const styleFn = applyStyle(name, valueArgs.slice(0, -1), rawArgs.slice(0, -1));
-    const needsPerChar = rawArgs.slice(0, -1).some((r) => referencesChar(r)) || ctx.charVars.size > 0;
     if (styleFn) {
-      const text = contentText(contentRaw);
+      const inner = execContent(ctx, contentRaw, line);
+      const needsPerChar = rawArgs.slice(0, -1).some((r) => referencesChar(r)) || ctx.charVars.size > 0;
       if (needsPerChar) {
-        const chars = splitChars(text);
-        chars.forEach((ch, idx) => {
-          ctx.charVars.set("char_pos", idx);
-          ctx.charVars.set("char", ch);
-          ctx.charVars.set("char_code", ch.codePointAt(0) ?? 0);
-          ctx.charVars.set("total_chars", chars.length);
-          // re-evaluate numeric args per char
-          const perArgs: Value[] = [];
-          for (let i = 0; i < argTokLists.length - 1; i++) {
-            const p = new ExprParser(argTokLists[i], ctx);
-            perArgs.push(p.parseExpr(line));
-          }
-          const s = applyStyle(name, perArgs, rawArgs.slice(0, -1));
-          ctx.segments.push({ text: ch, style: s ? s.css : {} });
-        });
+        for (const seg of inner) {
+          const chars = splitChars(seg.text);
+          chars.forEach((ch, idx) => {
+            ctx.charVars.set("char_pos", idx);
+            ctx.charVars.set("char", ch);
+            ctx.charVars.set("char_code", ch.codePointAt(0) ?? 0);
+            ctx.charVars.set("total_chars", chars.length);
+            // re-evaluate numeric args per char
+            const perArgs: Value[] = [];
+            for (let i = 0; i < argTokLists.length - 1; i++) {
+              const p = new ExprParser(argTokLists[i], ctx);
+              perArgs.push(p.parseExpr(line));
+            }
+            const s = applyStyle(name, perArgs, rawArgs.slice(0, -1));
+            ctx.segments.push({ text: ch, style: { ...seg.style, ...(s ? s.css : {}) } });
+          });
+        }
         ctx.charVars.clear();
       } else {
-        ctx.segments.push({ text, style: styleFn.css });
+        for (const seg of inner) ctx.segments.push({ text: seg.text, style: { ...seg.style, ...styleFn.css } });
       }
       return;
     }
   }
 
-  // pure command function used as a statement: compute and discard (or surface via debug)
+  // pure/command function: compute the value; inside content the value becomes text
   const v = callMath(ctx, name, valueArgs, line, col);
   if (v === (undefined as unknown as Value)) {
     err(ctx, line, col, "Unknown function '" + name + "'");
+    return;
+  }
+  if (emit && contentRaw !== null && (typeof v === "string" || isColor(v) || typeof v === "boolean")) {
+    ctx.segments.push({ text: str(v), style: {} });
   }
 }
 
@@ -676,8 +761,8 @@ export function renderSnccs(source: string): SnccsResult {
   let stmtLine = toks.length ? toks[0].line : 1;
   for (const t of toks) {
     if (cur.length === 0) stmtLine = t.line;
-    if (t.type === "OP" && (t.value === "(" || t.value === "{")) depth++;
-    if (t.type === "OP" && (t.value === ")" || t.value === "}")) depth--;
+    if (t.type === "OP" && (t.value === "(" || t.value === "[")) depth++;
+    if (t.type === "OP" && (t.value === ")" || t.value === "]")) depth--;
     if (t.type === "NEWLINE" && depth <= 0) {
       execStatement(ctx, cur, stmtLine);
       cur = [];
