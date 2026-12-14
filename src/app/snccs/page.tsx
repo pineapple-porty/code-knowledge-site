@@ -23,7 +23,7 @@ italic({"world"})`,
 
 bold(700, {"literal with styling"})
 
-italic({’’formatted: <name>’’})`,
+italic({''formatted: <name>''})`,
   },
   {
     title: "Variables: let and const",
@@ -95,8 +95,8 @@ let e = lerp(0, 100, 0.25)
 let f = sqrt(144)
 let g = max(3, 9)
 
-bold(fontSize(22, {’’add= <a> power= <b> round= <c>’’}))
-fontSize(22, {’’clamp= <d> lerp= <e> sqrt= <f> max= <g>’’})`,
+bold(fontSize(22, {''add= <a> power= <b> round= <c>''}))
+fontSize(22, {''clamp= <d> lerp= <e> sqrt= <f> max= <g>''})`,
   },
   {
     title: "Conditionals and logic",
@@ -104,9 +104,9 @@ fontSize(22, {’’clamp= <d> lerp= <e> sqrt= <f> max= <g>’’})`,
     code: `let n = 7
 
 fontSize(20, {if(greaterThan(n, 5), {"n is big"}, {"n is small"})})
-fontSize(20, {’’isEven= ’’})
+fontSize(20, {''isEven= ''})
 fontSize(20, {toString(isEven(n))})
-fontSize(20, {’’ and= ’’})
+fontSize(20, {'' and= ''})
 fontSize(20, {toString(and(greaterThan(n, 1), lessThan(n, 10)))})`,
   },
   {
@@ -124,9 +124,9 @@ color(complement(base), {"complement"})`,
     blurb: "Analysis and transformation functions from section 9.11.",
     code: `let s = "  Hello SNCCS  "
 
-bold({’’length= ’’})
+bold({''length= ''})
 bold({toString(length(trim(s)))})
-italic({’’ words= ’’})
+italic({'' words= ''})
 italic({toString(wordCount(trim(s)))})
 underline({uppercase(trim(s))})
 underline({replace("a-b-c", "-", "+")})`,
@@ -162,7 +162,7 @@ bold(700, {"execution continues after the error"})`,
   {
     title: "Runtime and output",
     blurb: "Utility functions describe the runtime and its capabilities.",
-    code: `fontSize(20, {’’version= ’’})
+    code: `fontSize(20, {''version= ''})
 fontSize(20, {version()})
 fontSize(20, {platform()})`,
   },

@@ -6,7 +6,7 @@ const DEMO = `let site = "SNCCS"
 
 bold(900, {"Simple Non-Cascading Color Script"})
 
-color(#1565c0, {’’welcome to <site> v0.2’’})
+color(#1565c0, {''welcome to <site> v0.2''})
 
 iterator(10, 2, "n", {"iterating "})
 

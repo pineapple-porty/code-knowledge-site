@@ -11,7 +11,7 @@ Hello, this text is outside any function.
 bold(900, {"this text is bold"})
 
 let name = "SNCCS"
-italic({’’formatted: <name>’’})
+italic({''formatted: <name>''})
 
 color(#1565c0, {"colored text"})
 
@@ -19,7 +19,7 @@ iterator(12, 2, "num", {"growing"})
 color(char_pos * 12, 80, 220, {"per-character color"})
 
 let total = add(5, 10)
-fontSize(24, {’’5 + 10 = <total>’’})
+fontSize(24, {''5 + 10 = <total>''})
 
 bold(fontSize(28, {"nesting: bold over larger text"}))
 
