@@ -389,9 +389,9 @@ function rawSlice(ctx: Ctx, toks: Tok[]): string {
   // so only the closing side needs padding: "x" -> 2, {x} -> 2, ''x'' -> 4
   const padEnd = last.type === "CONTENT" ? 2 : last.type === "FSTRING" ? 4 : last.type === "STRING" ? 2 : 0;
   if (first.line === last.line) {
-    return (lines[first.line - 1] ?? "").slice(first.col - 1 - padStart, last.col - 1 + last.value.length + padEnd);
+    return (lines[first.line - 1] ?? "").slice(first.col - 1, last.col - 1 + last.value.length + padEnd);
   }
-  let out = (lines[first.line - 1] ?? "").slice(first.col - 1 - padStart);
+  let out = (lines[first.line - 1] ?? "").slice(first.col - 1);
   for (let l = first.line + 1; l < last.line; l++) out += "\n" + (lines[l - 1] ?? "");
   out += "\n" + (lines[last.line - 1] ?? "").slice(0, last.col - 1 + last.value.length + padEnd);
   return out;
@@ -572,7 +572,7 @@ function renderList(ctx: Ctx, rawArgs: string[], line: number) {
   let itemRaws: string[] = [];
   if (rawArgs.length === 1) {
     const joined = rawArgs[0].trim();
-    const m = /^\[(.*)\]$/s.exec(joined);
+    const m = /^\[([\s\S]*)\]$/.exec(joined);
     itemRaws = m ? splitTop(m[1]) : [joined];
   } else itemRaws = rawArgs;
   for (const item of itemRaws) {
