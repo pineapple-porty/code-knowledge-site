@@ -72,8 +72,10 @@ function tokenize(src: string): Tok[] {
     const ch = src[i];
     if (ch === "\n") { push("NEWLINE", "\n"); adv(ch); continue; }
     if (/\s/.test(ch)) { adv(ch); continue; }
-    if (ch === "#") { // line comment (site convention, not in core spec)
-      let j = src.indexOf("\n", i); if (j < 0) j = src.length; adv(src.slice(i, j)); continue;
+    if (ch === "#") { // hex color literal per the SNCCS spec (e.g. #FF0000)
+      const cm = /^#[0-9a-fA-F]{3,8}/.exec(src.slice(i));
+      if (cm) { const l = line, c = col; push("COLOR", cm[0], l, c); adv(cm[0]); continue; }
+      adv(ch); continue;
     }
     if (ch === "’" && src[i + 1] === "’") { // formatted string ’’...’’
       const end = src.indexOf("\u2019\u2019", i + 2);
@@ -259,6 +261,7 @@ function callMath(ctx: Ctx, name: string, args: Value[], line: number, col: numb
       });
     }
     case "validate": return typeof args[0] === typeof args[1] || (num(args[0]) !== 0 && !Number.isNaN(num(args[0])));
+    case "group": case "span": case "block": case "paragraph": case "scope": case "listItem": return null;
     case "version": return "0.2";
     case "platform": return "web-css";
     default: return undefined as unknown as Value;
@@ -318,6 +321,17 @@ class ExprParser {
       return v;
     }
     if (t.type === "NUMBER") { this.pos++; return parseFloat(t.value); }
+    if (t.type === "COLOR") { this.pos++; return { __color: t.value }; }
+    if (t.type === "OP" && t.value === "[") {
+      this.pos++;
+      const arr: Value[] = [];
+      while (this.peek() && !(this.peek().type === "OP" && this.peek().value === "]")) {
+        arr.push(this.parseExpr(line));
+        if (this.peek()?.value === ",") this.pos++;
+      }
+      if (this.peek()?.value === "]") this.pos++;
+      return arr;
+    }
     if (t.type === "STRING") { this.pos++; return t.value; }
     if (t.type === "FSTRING") { this.pos++; return formatString(this.ctx, t.value, line); }
     if (t.type === "IDENT") {
@@ -400,7 +414,7 @@ function applyStyle(name: string, args: Value[], rawArgs: string[]): PendingStyl
     case "superscript": css.verticalAlign = "super"; css.fontSize = "0.8em"; return { css };
     case "subscript": css.verticalAlign = "sub"; css.fontSize = "0.8em"; return { css };
     case "textIndent": css.textIndent = num(a[0]) + "px"; return { css };
-    case "decorationColor": css.textDecorationColor = cssColor(a[0]) ?? undefined; return { css };
+    case "decorationColor": { const c = cssColor(a[0]); if (c) css.textDecorationColor = c; return { css }; }
     case "decorationStyle": css.textDecorationStyle = str(a[0]); return { css };
     case "color": {
       if (a.length >= 3 && !cssColor(a[0])) { css.color = `rgb(${Math.round(num(a[0]))},${Math.round(num(a[1]))},${Math.round(num(a[2]))})`; return { css }; }
