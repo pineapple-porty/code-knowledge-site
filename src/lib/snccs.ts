@@ -31,7 +31,7 @@ const err = (ctx: Ctx, line: number, col: number, msg: string) => {
   const lines = ctx.src.split("\n");
   const snippet = (lines[line - 1] ?? "").slice(0, 80);
   ctx.errors.push(
-    \`ERROR: in file \${ctx.file} at ln \${line} on ch \${col}\n\n|1  # Line number\n|\${line}  \${snippet}\n|\${line}  -----------------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n\${msg}.\`
+    `ERROR: in file ${ctx.file} at ln ${line} on ch ${col}\n\n|1  # Line number\n|${line}  ${snippet}\n|${line}  -----------------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n${msg}.`
   );
 };
 const warn = (ctx: Ctx, msg: string) => ctx.warnings.push("WARNING: " + msg);
