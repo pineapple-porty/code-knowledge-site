@@ -1,6 +1,9 @@
 # Code Site Proper
 
-A Next.js 15 site featuring **SpecialScript**, a small markup language for styled, programmable text.
+A Next.js 15 site featuring two small text languages:
+
+- **SpecialScript** (\`.ss\` files) — a small markup language for styled, programmable text.
+- **SNCCS** (\`.snccs\` files) — Simple Non-Cascading Color Script v0.2, a Domain-Specific Language for styling and processing text, specified in [docs/snccs-spec.md](docs/snccs-spec.md).
 
 ## Development
 
@@ -8,13 +11,13 @@ Use Node.js 20.9 or newer. Install dependencies, then run `npm run dev`.
 
 Run `npm run typecheck` to check TypeScript and `npm run build` to create a static export in `out/`.
 
-## SpecialScript (`.ss` files)
+## SpecialScript (\`.ss\` files)
 
 A SpecialScript document is plain text processed entirely in the browser. Nothing is stored on a server.
 
 - `{"text"}` — literal text shown on screen
 - `"text"` — plain string, also shown as-is
-- `'text {expr}'` — processed text: `{expr}` interpolates variables and math
+- \`'text {expr}'\` — processed text: `{expr}` interpolates variables and math
 - `{ chunk chunk ... }` — visible text built from a mix of strings, nested calls, and variables
 - `name(args, TEXT)` — function call; the **last argument** is always the text being styled
 - `# comment` — everything from `#` to the end of the line is ignored
@@ -48,8 +51,26 @@ $cat = "Mr. Whiskers"
 {'this is a {cat} with styling'}
 ```
 
-Open `/editor` on the deployed site to write and download `.ss` files. Samples: `/example.ss` and `/kooky.ss`.
+Open `/editor` on the deployed site to write and download \`.ss\` files. Samples: `/example.ss` and `/kooky.ss`.
 The full grammar lives in [docs/specialscript-grammar.md](docs/specialscript-grammar.md).
+
+## SNCCS (\`.snccs\` files)
+
+[SNCCS v0.2](docs/snccs-spec.md) is a rendering DSL: functions take renderable content `{"..."}` as their final
+argument, variables are declared with `let`/`const` with automatic type inference, formatted strings use
+`’’…<name>…’’`, and every implementation tier provides the identical standard mathematical function set.
+
+```
+bold(900, {"Hello"})
+let X = 5
+color(#1565c0, {’’X is <X>’’})
+iterator(12, 2, "num", {"growing"})
+```
+
+- Live examples of the whole language: `/snccs`
+- SNCCS editor: `/snccs/editor`
+- Runtime: `src/lib/snccs.ts` (Small/Medium tier, CSS backend)
+- Specification: [docs/snccs-spec.md](docs/snccs-spec.md)
 
 ## Deploying to Vercel
 
