@@ -193,7 +193,7 @@ function callMath(ctx: Ctx, name: string, args: Value[], line: number, col: numb
     case "rgb": return rgbToHex(n[0], n[1], n[2]);
     case "rgba": return rgbToHex(n[0], n[1], n[2], n[3]);
     case "hsl": case "hsla": {
-      const h = ((n[0] % 360) + 360) % 360 / 360, s = Math.min(1, Math.max(0, n[1] / 100)), l = Math.min(1, Math.max(0, n[2] / 100));
+      const h = ((n[0] % 360) + 360) % 360 / 360, s = Math.min(1, Math.max(0, n[1] > 1 ? n[1] / 100 : n[1])), l = Math.min(1, Math.max(0, n[2] > 1 ? n[2] / 100 : n[2]));
       const f = (p: number, q: number, t: number) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; };
       let r = l, g = l, b = l;
       if (s !== 0) { const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; r = f(p, q, h + 1 / 3); g = f(p, q, h); b = f(p, q, h - 1 / 3); }
@@ -384,12 +384,15 @@ function contentText(raw: string): string {
 function rawSlice(ctx: Ctx, toks: Tok[]): string {
   const lines = ctx.src.split("\n");
   const first = toks[0], last = toks[toks.length - 1];
+  // include the delimiters (braces/quotes) the tokenizer consumed but kept out of token values
+  const padStart = first.type === "CONTENT" ? 1 : first.type === "FSTRING" ? 2 : first.type === "STRING" ? 1 : 0;
+  const padEnd = last.type === "CONTENT" ? 1 : last.type === "FSTRING" ? 2 : last.type === "STRING" ? 1 : 0;
   if (first.line === last.line) {
-    return (lines[first.line - 1] ?? "").slice(first.col - 1, last.col - 1 + last.value.length);
+    return (lines[first.line - 1] ?? "").slice(first.col - 1 - padStart, last.col - 1 + last.value.length + padEnd);
   }
-  let out = (lines[first.line - 1] ?? "").slice(first.col - 1);
+  let out = (lines[first.line - 1] ?? "").slice(first.col - 1 - padStart);
   for (let l = first.line + 1; l < last.line; l++) out += "\n" + (lines[l - 1] ?? "");
-  out += "\n" + (lines[last.line - 1] ?? "").slice(0, last.col - 1 + last.value.length);
+  out += "\n" + (lines[last.line - 1] ?? "").slice(0, last.col - 1 + last.value.length + padEnd);
   return out;
 }
 
@@ -737,7 +740,7 @@ function execCall(ctx: Ctx, argToks: Tok[], name: string, line: number, col: num
     err(ctx, line, col, "Unknown function '" + name + "'");
     return;
   }
-  if (emit && contentRaw !== null && (typeof v === "string" || isColor(v) || typeof v === "boolean")) {
+  if (emit && (typeof v === "string" || isColor(v) || typeof v === "boolean")) {
     ctx.segments.push({ text: str(v), style: {} });
   }
 }
