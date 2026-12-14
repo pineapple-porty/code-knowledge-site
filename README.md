@@ -72,3 +72,7 @@ Open `/editor` on the deployed site to write and download `.ss` files. Samples: 
 ## Deploying to Vercel
 
 Static-export Next.js app; Vercel supports it natively. Import the repo at https://vercel.com/new — no configuration needed.
+
+## Build notes
+
+- Latest runtime: `src/lib/snccs.ts` (blob `f9ce958`). If a deploy fails, confirm Vercel is building the latest commit of `main`, not an older redeploy target.
