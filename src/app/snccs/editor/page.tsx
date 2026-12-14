@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { renderSnccs } from "@/lib/snccs";
 
-const SAMPLE = `# SNCCS v0.2 demo — edit me!
+const SAMPLE = `SNCCS v0.2 demo - edit me!
+
 Hello, this text is outside any function.
 
 bold(900, {"this text is bold"})
@@ -20,9 +21,10 @@ color(char_pos * 12, 80, 220, {"per-character color"})
 let total = add(5, 10)
 fontSize(24, {’’5 + 10 = <total>’’})
 
+bold(fontSize(28, {"nesting: bold over larger text"}))
+
 divide(1, 0)
-bold(700, {"errors are reported, then execution continues"})
-`;
+bold(700, {"errors are reported, then execution continues"})`;
 
 export default function SnccsEditorPage() {
   const [code, setCode] = useState(SAMPLE);
@@ -77,7 +79,7 @@ export default function SnccsEditorPage() {
       {result.warnings.length > 0 && (
         <div style={{ marginTop: "0.5rem", color: "#9a6b00", fontSize: "0.8rem" }}>
           {result.warnings.join(" · ")}
-          </div>
+        </div>
       )}
     </main>
   );
