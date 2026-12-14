@@ -214,8 +214,8 @@ export default function SnccsExamplesPage() {
         Live examples of every part of <strong>Simple Non-Cascading Color Script (SNCCS) v0.2</strong>, rendered in your
         browser by this site&rsquo;s Small/Medium-tier runtime. The full language specification is in{" "}
         <a href="https://github.com/pineapple-porty/code-knowledge-site/blob/main/docs/snccs-spec.md">docs/snccs-spec.md</a>,
-        and you can experiment in the <a href="/snccs/editor">SNCCS editor</a>. See the{" "}
-        <a href="/">site home</a> for SpecialScript, the site&rsquo;s other language.
+        and you can experiment in the <a href="/snccs/editor">SNCCS editor</a> or the{" "}
+        <a href="/">site home</a>.
       </p>
       {SECTIONS.map((s) => (
         <Block key={s.title} section={s} />
