@@ -385,8 +385,9 @@ function rawSlice(ctx: Ctx, toks: Tok[]): string {
   const lines = ctx.src.split("\n");
   const first = toks[0], last = toks[toks.length - 1];
   // include the delimiters (braces/quotes) the tokenizer consumed but kept out of token values
-  const padStart = first.type === "CONTENT" ? 1 : first.type === "FSTRING" ? 2 : first.type === "STRING" ? 1 : 0;
-  const padEnd = last.type === "CONTENT" ? 1 : last.type === "FSTRING" ? 2 : last.type === "STRING" ? 1 : 0;
+  // col - 1 already points at the opening delimiter ({, ", or the first curly quote),
+  // so only the closing side needs padding: "x" -> 2, {x} -> 2, ''x'' -> 4
+  const padEnd = last.type === "CONTENT" ? 2 : last.type === "FSTRING" ? 4 : last.type === "STRING" ? 2 : 0;
   if (first.line === last.line) {
     return (lines[first.line - 1] ?? "").slice(first.col - 1 - padStart, last.col - 1 + last.value.length + padEnd);
   }
